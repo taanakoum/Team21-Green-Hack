@@ -1,0 +1,53 @@
+# Local DVC state: credentials paths and caches stay on each machine.
+/.dvc/config.local
+/.dvc/cache/
+/.dvc/tmp/
+
+# Python and tooling
+/.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+/build/
+/dist/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Jupyter Notebook
+.ipynb_checkpoints
+
+# IPython
+profile_default/
+ipython_config.py
+
+# Secrets: never commit tokens or API keys
+.env
+.env.*
+
+# Editors and operating systems
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Full training set: download it, don't commit it
+/data/train.csv
+
+# Outputs of local runs
+/predictions.json
+emissions.csv
+
+# Model weights travel through DVC at submission time, never through Git
+*.bin
+*.safetensors
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.gguf
+*.h5
+*.keras
+*.tflite
+*.pkl
+*.joblib

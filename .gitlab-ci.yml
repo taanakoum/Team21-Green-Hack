@@ -1,0 +1,5 @@
+# The submission project uses organizer-controlled CI configuration.
+# Evaluation is triggered through the API; pushes do not schedule jobs.
+workflow:
+  rules:
+    - when: never
