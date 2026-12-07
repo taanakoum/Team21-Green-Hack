@@ -1,0 +1,262 @@
+[
+  {
+    "features": "w12_100k+cwb35_150k (baseline)",
+    "clf": "LR C=8",
+    "dev_acc": 0.8325,
+    "n_feat": 218048,
+    "dev_transform_s_per_1k": 0.337
+  },
+  {
+    "features": "w12_100k+cwb35_150k (baseline)",
+    "clf": "LR C=16",
+    "dev_acc": 0.8275,
+    "n_feat": 218048,
+    "dev_transform_s_per_1k": 0.337
+  },
+  {
+    "features": "w12_100k+cwb35_150k (baseline)",
+    "clf": "LR C=32",
+    "dev_acc": 0.8264,
+    "n_feat": 218048,
+    "dev_transform_s_per_1k": 0.337
+  },
+  {
+    "features": "w12_100k+cwb35_150k (baseline)",
+    "clf": "LR C=64",
+    "dev_acc": 0.8264,
+    "n_feat": 218048,
+    "dev_transform_s_per_1k": 0.337
+  },
+  {
+    "features": "w12_100k+cwb35_150k (baseline)",
+    "clf": "SVM C=0.3",
+    "dev_acc": 0.8299,
+    "n_feat": 218048,
+    "dev_transform_s_per_1k": 0.337
+  },
+  {
+    "features": "w12_100k+cwb35_150k (baseline)",
+    "clf": "SVM C=1.0",
+    "dev_acc": 0.8277,
+    "n_feat": 218048,
+    "dev_transform_s_per_1k": 0.337
+  },
+  {
+    "features": "w12_100k+cwb35_150k (baseline)",
+    "clf": "SGD modhuber",
+    "dev_acc": 0.8176,
+    "n_feat": 218048,
+    "dev_transform_s_per_1k": 0.337
+  },
+  {
+    "features": "w12_200k+cwb25_300k",
+    "clf": "LR C=8",
+    "dev_acc": 0.8296,
+    "n_feat": 229250,
+    "dev_transform_s_per_1k": 0.46
+  },
+  {
+    "features": "w12_200k+cwb25_300k",
+    "clf": "LR C=16",
+    "dev_acc": 0.8288,
+    "n_feat": 229250,
+    "dev_transform_s_per_1k": 0.46
+  },
+  {
+    "features": "w12_200k+cwb25_300k",
+    "clf": "LR C=32",
+    "dev_acc": 0.8269,
+    "n_feat": 229250,
+    "dev_transform_s_per_1k": 0.46
+  },
+  {
+    "features": "w12_200k+cwb25_300k",
+    "clf": "LR C=64",
+    "dev_acc": 0.8283,
+    "n_feat": 229250,
+    "dev_transform_s_per_1k": 0.46
+  },
+  {
+    "features": "w12_200k+cwb25_300k",
+    "clf": "SVM C=0.3",
+    "dev_acc": 0.8315,
+    "n_feat": 229250,
+    "dev_transform_s_per_1k": 0.46
+  },
+  {
+    "features": "w12_200k+cwb25_300k",
+    "clf": "SVM C=1.0",
+    "dev_acc": 0.8267,
+    "n_feat": 229250,
+    "dev_transform_s_per_1k": 0.46
+  },
+  {
+    "features": "w12_200k+cwb25_300k",
+    "clf": "SGD modhuber",
+    "dev_acc": 0.8203,
+    "n_feat": 229250,
+    "dev_transform_s_per_1k": 0.46
+  },
+  {
+    "features": "w13_nocap+cwb15_nocap",
+    "clf": "LR C=8",
+    "dev_acc": 0.8296,
+    "n_feat": 344127,
+    "dev_transform_s_per_1k": 0.518
+  },
+  {
+    "features": "w13_nocap+cwb15_nocap",
+    "clf": "LR C=16",
+    "dev_acc": 0.8296,
+    "n_feat": 344127,
+    "dev_transform_s_per_1k": 0.518
+  },
+  {
+    "features": "w13_nocap+cwb15_nocap",
+    "clf": "LR C=32",
+    "dev_acc": 0.8291,
+    "n_feat": 344127,
+    "dev_transform_s_per_1k": 0.518
+  },
+  {
+    "features": "w13_nocap+cwb15_nocap",
+    "clf": "LR C=64",
+    "dev_acc": 0.8283,
+    "n_feat": 344127,
+    "dev_transform_s_per_1k": 0.518
+  },
+  {
+    "features": "w13_nocap+cwb15_nocap",
+    "clf": "SVM C=0.3",
+    "dev_acc": 0.8307,
+    "n_feat": 344127,
+    "dev_transform_s_per_1k": 0.518
+  },
+  {
+    "features": "w13_nocap+cwb15_nocap",
+    "clf": "SVM C=1.0",
+    "dev_acc": 0.8291,
+    "n_feat": 344127,
+    "dev_transform_s_per_1k": 0.518
+  },
+  {
+    "features": "w13_nocap+cwb15_nocap",
+    "clf": "SGD modhuber",
+    "dev_acc": 0.8248,
+    "n_feat": 344127,
+    "dev_transform_s_per_1k": 0.518
+  },
+  {
+    "features": "w12_50k+cwb34_75k (cheap)",
+    "clf": "LR C=8",
+    "dev_acc": 0.8264,
+    "n_feat": 105641,
+    "dev_transform_s_per_1k": 0.257
+  },
+  {
+    "features": "w12_50k+cwb34_75k (cheap)",
+    "clf": "LR C=16",
+    "dev_acc": 0.8243,
+    "n_feat": 105641,
+    "dev_transform_s_per_1k": 0.257
+  },
+  {
+    "features": "w12_50k+cwb34_75k (cheap)",
+    "clf": "LR C=32",
+    "dev_acc": 0.8237,
+    "n_feat": 105641,
+    "dev_transform_s_per_1k": 0.257
+  },
+  {
+    "features": "w12_50k+cwb34_75k (cheap)",
+    "clf": "LR C=64",
+    "dev_acc": 0.8219,
+    "n_feat": 105641,
+    "dev_transform_s_per_1k": 0.257
+  },
+  {
+    "features": "w12_50k+cwb34_75k (cheap)",
+    "clf": "SVM C=0.3",
+    "dev_acc": 0.828,
+    "n_feat": 105641,
+    "dev_transform_s_per_1k": 0.257
+  },
+  {
+    "features": "w12_50k+cwb34_75k (cheap)",
+    "clf": "SVM C=1.0",
+    "dev_acc": 0.8195,
+    "n_feat": 105641,
+    "dev_transform_s_per_1k": 0.257
+  },
+  {
+    "features": "w12_50k+cwb34_75k (cheap)",
+    "clf": "SGD modhuber",
+    "dev_acc": 0.8155,
+    "n_feat": 105641,
+    "dev_transform_s_per_1k": 0.257
+  },
+  {
+    "features": "w12_100k+char15_200k",
+    "clf": "LR C=8",
+    "dev_acc": 0.8304,
+    "n_feat": 300000,
+    "dev_transform_s_per_1k": 0.684
+  },
+  {
+    "features": "w12_100k+char15_200k",
+    "clf": "LR C=16",
+    "dev_acc": 0.8293,
+    "n_feat": 300000,
+    "dev_transform_s_per_1k": 0.684
+  },
+  {
+    "features": "w12_100k+char15_200k",
+    "clf": "LR C=32",
+    "dev_acc": 0.8267,
+    "n_feat": 300000,
+    "dev_transform_s_per_1k": 0.684
+  },
+  {
+    "features": "w12_100k+char15_200k",
+    "clf": "LR C=64",
+    "dev_acc": 0.8253,
+    "n_feat": 300000,
+    "dev_transform_s_per_1k": 0.684
+  },
+  {
+    "features": "w12_100k+char15_200k",
+    "clf": "SVM C=0.3",
+    "dev_acc": 0.8296,
+    "n_feat": 300000,
+    "dev_transform_s_per_1k": 0.684
+  },
+  {
+    "features": "w12_100k+char15_200k",
+    "clf": "SVM C=1.0",
+    "dev_acc": 0.8283,
+    "n_feat": 300000,
+    "dev_transform_s_per_1k": 0.684
+  },
+  {
+    "features": "w12_100k+char15_200k",
+    "clf": "SGD modhuber",
+    "dev_acc": 0.8213,
+    "n_feat": 300000,
+    "dev_transform_s_per_1k": 0.684
+  },
+  {
+    "features": "w12_200k+cwb25_300k",
+    "clf": "NBSVM-LR C=4",
+    "dev_acc": 0.82
+  },
+  {
+    "features": "w12_200k+cwb25_300k",
+    "clf": "NBSVM-LR C=16",
+    "dev_acc": 0.8309
+  },
+  {
+    "features": "w12_200k+cwb25_300k",
+    "clf": "NBSVM-LR C=64",
+    "dev_acc": 0.828
+  }
+]
