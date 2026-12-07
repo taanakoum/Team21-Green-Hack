@@ -152,6 +152,77 @@ superiority here. No LSTM result is claimed, and LSTMs are not labelled current
 state of the art. Any future recurrent/pretrained model must demonstrate an
 accuracy/impact benefit rather than merely greater complexity.
 
+## Audited LSTM comparison and local energy estimates
+
+Run the recurrent experiment and comparison after protocol 2.1:
+
+```bash
+uv run --locked python -m unittest -v test_lstm test_impact
+uv run --locked python train_lstm_cv.py
+uv run --locked python compare_lstm.py
+uv run --locked python measure_impact.py
+```
+
+The LSTM protocol is frozen in `reports/lstm_protocol.json`: learned 32-dimensional
+character-subword embeddings, one bidirectional LSTM layer with 32 hidden units
+per direction, masked mean/max pooling and a binary classification head. Input
+dropout is 0.2, output dropout 0.3, AdamW learning rate 0.003, weight decay 0.01,
+and gradient clipping 1. No pretrained task model or external training data is used.
+Only epoch count is selected by three inner folds, using mean validation log loss
+across commonly evaluated epochs (maximum 12; patience 3 per fold). Architecture
+and learning rate do not change from outer-fold results.
+
+It uses the exact same 17,430 eligible rows, duplicate groups, language/label
+stratification and three outer folds as the classical comparison. Each inner
+vocabulary is fitted only on its inner-fit text. Long inputs retain separate head
+and tail segments within 192 positions; recurrent state resets at the omitted
+region. Variable-length packing and masked pooling prevent padding from changing
+predictions. A fixed seed is used rather than selecting the best random seed.
+
+The trained forward pass is exported to NumPy, including PyTorch's input/forget/
+candidate/output gates in both directions. Export probabilities are checked on
+every outer validation row, and predicted labels must agree exactly. Tests also
+cover Unicode, empty inputs, batch-padding invariance and head/tail state resets.
+Server inference does not import PyTorch or CodeCarbon and never uses the GPU.
+The entry point is `eval_lstm.py`, artifact `models/lstm.joblib`; include
+`lstm_models.py`, `sequence_models.py` and `my_eval.py` with it.
+
+`reports/lstm_cv_results.json` records training curves, epoch selection, OOF scores,
+language slices and export checks. `reports/lstm_comparison.json` compares its
+paired OOF predictions against the fixed NB C=16 control and nested classical
+selection procedure, with group-bootstrap difference intervals. These remain
+internal comparisons after prior research, not new independent test results.
+The strict holdout remains unscored. The final NB control is refitted on exactly
+the same eligible rows as the LSTM as `models/nb16_audited.joblib`, served through
+`eval_nb16_audited.py`; older exploratory weights are not silently reused.
+
+CodeCarbon is a development dependency, following the participant guide. Energy
+comparison runs **after training**, with three fresh processes per model in seeded
+randomized order, using the same 11,500 distinct prompts. A separate offline tracker
+starts before launching each inference interpreter and stops after it exits. It
+includes startup, imports, loading, text processing and JSON output. CodeCarbon
+process mode includes the instrumentation process and descendants, so monitoring
+overhead is included. CPU load/TDP and process RAM are estimates; RAM and CPU
+power are not manually assigned. The configured GPU list is empty because all
+compared inference models are CPU-only; recorded GPU energy must be zero.
+
+The tracker uses the **French electricity mix** for standardized comparison. This
+is not a claim about actual local electricity. Sampling is 0.5 seconds; short-run
+noise, OS caches and hardware-model assumptions limit precision. The local GPU
+does not expose power counters, but its power is excluded from these CPU-only
+comparisons; setup warnings are retained in the raw logs. Tracker output is CSV
+only, with no API uploads. `reports/local_impact_comparison.json` records usage
+estimates and ranges. Raw per-run CSV/logs live under ignored `artifacts/impact/`.
+No local measurement is called evaluator total GWP: embodied impact, server
+hardware and actual hidden-test accuracy are unavailable locally.
+
+The user-supplied leaderboard snapshot is in `reports/leaderboard_context.json`.
+Its rounded impact/GWP columns imply a reference footprint near 1 gram. As an
+illustration only, 82% actual hidden-test accuracy would require total server GWP
+below approximately 0.0306g to beat score 0.7949. CV accuracy is not hidden-test
+accuracy, and local usage estimates cannot be substituted into that ranking.
+The snapshot is not represented as a live verified leaderboard fetch.
+
 ## Classical baseline experiments (historical exploratory workflow)
 
 Install the exact dependencies and reproduce the comparison from the repository root:

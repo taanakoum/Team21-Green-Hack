@@ -1,0 +1,22 @@
+{
+  "source": "Snapshot supplied by the user in chat, not a live verified leaderboard fetch",
+  "client_date": "2026-12-07",
+  "rows": [
+    {"rank":1,"submission":"5f2f4add","team":"Bards","score":0.7949,"accuracy":0.8176,"impact":0.9723,"gwp_g":0.0277,"energy_wh":0.245,"seconds":13.8},
+    {"rank":2,"submission":"362ec767","team":"harissa hackers","score":0.7915,"accuracy":0.7925,"impact":0.9987,"gwp_g":0.0013,"energy_wh":0.013,"seconds":1.2},
+    {"rank":3,"submission":"b163f6ed","team":"InternetZero","score":0.7884,"accuracy":0.7905,"impact":0.9973,"gwp_g":0.0027,"energy_wh":0.027,"seconds":2.6},
+    {"rank":4,"submission":"3910c213","team":"Transformers","score":0.7849,"accuracy":0.7881,"impact":0.9960,"gwp_g":0.0040,"energy_wh":0.060,"seconds":2.5},
+    {"rank":5,"submission":"d35a27f4","team":"Automatants","score":0.7833,"accuracy":0.7901,"impact":0.9915,"gwp_g":0.0085,"energy_wh":0.086,"seconds":8.1},
+    {"rank":6,"submission":"5a934ce7","team":"Automatants","score":0.7828,"accuracy":0.8302,"impact":0.9430,"gwp_g":0.0570,"energy_wh":0.508,"seconds":28.4},
+    {"rank":7,"submission":"32a76494","team":"Lorem Ipsum","score":0.7827,"accuracy":0.7921,"impact":0.9882,"gwp_g":0.0118,"energy_wh":0.120,"seconds":11.2},
+    {"rank":8,"submission":"6b647b01","team":"Almanach","score":0.7824,"accuracy":0.7909,"impact":0.9893,"gwp_g":0.0107,"energy_wh":0.108,"seconds":10.1},
+    {"rank":9,"submission":"9d74d6b5","team":"harissa hackers","score":0.7786,"accuracy":0.7863,"impact":0.9902,"gwp_g":0.0098,"energy_wh":0.099,"seconds":9.3},
+    {"rank":10,"submission":"51e6ab8c","team":"Bards","score":0.7783,"accuracy":0.7877,"impact":0.9881,"gwp_g":0.0119,"energy_wh":0.120,"seconds":11.3},
+    {"rank":11,"submission":"91f96b4c","team":"EcoWarriors","score":0.7759,"accuracy":0.7830,"impact":0.9909,"gwp_g":0.0091,"energy_wh":0.092,"seconds":8.6},
+    {"rank":12,"submission":"5c4fbeb8","team":"Les Bug Busters","score":0.7746,"accuracy":0.7770,"impact":0.9970,"gwp_g":0.0030,"energy_wh":0.030,"seconds":2.9},
+    {"rank":13,"submission":"300f692f","team":"Girls-and-Others","score":0.7739,"accuracy":0.7783,"impact":0.9943,"gwp_g":0.0057,"energy_wh":0.058,"seconds":null}
+  ],
+  "reference_gwp_g_inferred_from_rounded_columns": 1.0,
+  "illustrative_target": {"assumed_hidden_test_accuracy":0.82,"leader_score":0.7949,"required_total_server_gwp_below_g":0.03060975609756098},
+  "interpretation": "At a hypothetical 82% hidden-test accuracy and approximately 1g reference footprint, total evaluator GWP must be below about 0.0306g to exceed score 0.7949. Our CV accuracy is not hidden-test accuracy, and local CodeCarbon usage emissions omit embodied/server effects. No leaderboard position or ranking score is claimed."
+}
