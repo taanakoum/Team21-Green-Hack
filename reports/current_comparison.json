@@ -1,0 +1,76 @@
+{
+  "evaluation": "Same audited 17430 rows, language/label-stratified duplicate-grouped 3x3 CV. Internal adaptive research; not hidden-test results.",
+  "holdout_scored": false,
+  "rows": [
+    {
+      "name": "nb16_audited",
+      "oof_accuracy": 0.8258749282845669,
+      "unsafe_recall": 0.809894640403115,
+      "macro_six_language_accuracy": 0.7211979449868556,
+      "local_unseen_3750_median_seconds": 4.9103223998099566,
+      "local_unseen_3750_median_energy_wh": 0.011833083818138856,
+      "local_usage_g_co2eq_french_mix": 0.0004903629934236741,
+      "local_peak_process_tree_rss_mib": 209.87109375
+    },
+    {
+      "name": "decision_ensemble",
+      "oof_accuracy": 0.8257028112449799,
+      "unsafe_recall": 0.8120705451213925,
+      "macro_six_language_accuracy": 0.7269986009404344,
+      "local_unseen_3750_median_seconds": 5.300159000093117,
+      "local_unseen_3750_median_energy_wh": 0.012991822286584182,
+      "local_usage_g_co2eq_french_mix": 0.0005383811155560486,
+      "local_peak_process_tree_rss_mib": 248.10546875
+    },
+    {
+      "name": "decision_stack",
+      "oof_accuracy": 0.8253585771658061,
+      "unsafe_recall": 0.8133302794319743,
+      "macro_six_language_accuracy": 0.7258415155904855,
+      "local_unseen_3750_median_seconds": 5.197572899982333,
+      "local_unseen_3750_median_energy_wh": 0.01269728571758894,
+      "local_usage_g_co2eq_french_mix": 0.0005261755201368856,
+      "local_peak_process_tree_rss_mib": 265.43359375
+    },
+    {
+      "name": "decision_cascade",
+      "oof_accuracy": 0.8228341939185313,
+      "unsafe_recall": 0.8078332569857993,
+      "macro_six_language_accuracy": 0.7218015616808894,
+      "local_unseen_3750_median_seconds": 4.229755699867383,
+      "local_unseen_3750_median_energy_wh": 0.010287240518851756,
+      "local_usage_g_co2eq_french_mix": 0.00042630324710121677,
+      "local_peak_process_tree_rss_mib": 248.35546875
+    },
+    {
+      "name": "lstm",
+      "oof_accuracy": 0.7947217441193345,
+      "unsafe_recall": 0.7819514429683921,
+      "macro_six_language_accuracy": 0.6937107524299287,
+      "local_unseen_3750_median_seconds": 2.6232539999764413,
+      "local_unseen_3750_median_energy_wh": 0.005995953957219053,
+      "local_usage_g_co2eq_french_mix": 0.00024847233198715756,
+      "local_peak_process_tree_rss_mib": 79.74609375
+    }
+  ],
+  "resource_workload": {
+    "energy_workload": "artifacts/unseen_benchmark.csv",
+    "energy_rows": 3750,
+    "unseen_by_current_fitted_models": true,
+    "cascade_unseen_routed_fraction": 0.1952,
+    "cascade_familiar_training_routed_fraction": 0.04408695652173913,
+    "caveat": "No safety scores or decision tuning on old development. Training-workload routing/timing can be optimistic; energy is measured separately on novel text. Strict holdout remains unused."
+  },
+  "measurement": "Three randomized fresh-process runs per candidate on 3750 label-free texts unseen by current fitted models; CodeCarbon load/TDP estimates, French mix. Usage only; no embodied footprint or official ranking.",
+  "cascade_vs_nb_local_median_wall_reduction": 0.13859918851131114,
+  "cascade_vs_nb_local_median_energy_reduction": 0.13063739960309306,
+  "duplicate_deployment_note": "decision_nested_selected and decision_ensemble have identical artifact hashes and OOF predictions. Their measurement series are not independent model replications.",
+  "accuracy_conclusion": "No demonstrated accuracy gain over fixed NB C16. Cascade offers a measured local cost tradeoff. Tested LSTM loses 3.115 percentage points.",
+  "next_steps": [
+    "Keep NB as accuracy reference; consider cascade for an explicitly approved server comparison, since local usage omits embodied and hardware effects.",
+    "Review training-inner OOF errors for minority-language coverage and semantic failures; predeclare a small language-balanced loss or compact general multilingual encoder experiment.",
+    "Preserve strict holdout until a frozen final choice; do not claim repeated outer maxima are unbiased.",
+    "After final model selection and any one-time holdout evaluation, refit the frozen configuration on all supplied training data for final release."
+  ],
+  "tests": "22 locked unit tests passed; all seven decision artifacts passed hashes, OOF coverage/control parity, offline Unicode/multiline/order/empty CSV contracts. LSTM Torch-to-NumPy parity verified on every outer row."
+}

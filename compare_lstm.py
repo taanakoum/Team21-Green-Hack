@@ -3,6 +3,8 @@ import csv
 import hashlib
 import json
 import tempfile
+import subprocess
+import sys
 from pathlib import Path
 
 import joblib
@@ -74,6 +76,8 @@ def main():
             assert empty == []
             checks.append({"script": script, "external_csv_unicode_multiline_order_empty_text_empty_csv": "passed"})
     summary["offline_checks"] = checks
+    subprocess.run([sys.executable, "-c", "import sys,joblib; m=joblib.load('models/lstm.joblib'); m.predict(['A simple question']); assert 'torch' not in sys.modules and 'codecarbon' not in sys.modules and 'lingua' not in sys.modules"], check=True)
+    summary["lstm_runtime_imports_torch_codecarbon_or_lingua"] = False
     summary["required_lstm_source_modules"] = ["my_eval.py", "eval_lstm.py", "lstm_models.py", "sequence_models.py"]
     Path("reports/lstm_comparison.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
     print(json.dumps({"lstm_accuracy": report["out_of_fold"]["accuracy"], "best_fixed_classical_accuracy": classical["out_of_fold"]["fixed_legacy_nb16"]["accuracy"], "paired": summary["paired_lstm_minus_control"]}), flush=True)

@@ -93,6 +93,11 @@ def main(args):
     directory = Path("artifacts/impact")/uuid.uuid4().hex[:12]
     directory.mkdir(parents=True)
     candidates = [("cv_selected", "eval_cv_selected.py"), ("nb16_audited", "eval_nb16_audited.py"), ("lstm", "eval_lstm.py")]
+    decision_path = Path("reports/decision_cv_results.json")
+    if decision_path.exists():
+        if not json.loads(decision_path.read_text()).get("complete"):
+            raise ValueError("Finish decision-model training before measuring comparative impact")
+        candidates += [("decision_"+name, "eval_decision_"+name+".py") for name in ("selected", "ensemble", "cascade", "stack")]
     if not Path("models/nb16_audited.joblib").exists():
         raise ValueError("Run compare_lstm.py first to prepare the audited classical control")
     runs = {name: [] for name, _ in candidates}
@@ -112,6 +117,8 @@ def main(args):
             runs[name].append(data)
             print(json.dumps({"model": name, "repeat": repeat+1, **unit_values_from_record(data)}), flush=True)
     report = {"workload_sha256": hashlib.sha256(Path(args.data).read_bytes()).hexdigest(),
+        "rows_per_run": next(iter(runs.values()))[0]["rows"],
+        "workload_note": "Default workload is label-free old-development text, unseen by current fitted models because cross-boundary duplicate groups were purged. No safety accuracy or threshold tuning is performed on this workload. See separate 11,500-row familiar-training throughput profile and cascade routing fractions.",
         "scope": "CodeCarbon process mode: instrumentation process and complete inference subprocess tree, including interpreter startup, imports, loading, text processing and output. Instrumentation overhead is included.",
         "power_method": "Automatic detected-CPU TDP/load estimate and process-tree RAM estimate; no manually assigned watts. Sampling interval 0.5 seconds.",
         "electricity_mix": "FRA for standardized comparison; not a claim about actual local electricity or identical evaluator factors.",
@@ -134,7 +141,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--script", default="eval_cv_selected.py")
-    parser.add_argument("--data", default="artifacts/cv_benchmark.csv")
+    parser.add_argument("--data", default="artifacts/unseen_benchmark.csv")
     parser.add_argument("--output", default="artifacts/impact/probe.json")
     options = parser.parse_args()
     worker(options) if options.worker else main(options)

@@ -141,15 +141,16 @@ and the contamination motivation of
 [Lee et al. (2022)](https://aclanthology.org/2022.acl-long.577/).
 These papers motivate safeguards; they do not prove this dataset is contamination-free.
 
-An LSTM remains a separate escalation option in
-`reports/recurrent_escalation_option.json`: one compact bidirectional encoder,
+The LSTM experiment described in
+`reports/recurrent_escalation_option.json` is now complete: one compact bidirectional encoder,
 padding-masked pooling and a binary classification head, evaluated with the same
 inner/outer separation. Classification research such as
 [Zhou et al. (2016)](https://aclanthology.org/C16-1329/) motivates this baseline.
 An autoregressive decoder is not required for one output bit; the translation
 results of [Sutskever et al. (2014)](https://arxiv.org/abs/1409.3215) do not establish
-superiority here. No LSTM result is claimed, and LSTMs are not labelled current
-state of the art. Any future recurrent/pretrained model must demonstrate an
+superiority here. The tested 32-unit encoder scores **79.47%**, below the fixed
+NB C16 control's **82.59%**; a 64-unit variant was not trained. LSTMs are not labelled
+current state of the art. Any future recurrent/pretrained model must demonstrate an
 accuracy/impact benefit rather than merely greater complexity.
 
 ## Audited LSTM comparison and local energy estimates
@@ -198,7 +199,12 @@ the same eligible rows as the LSTM as `models/nb16_audited.joblib`, served throu
 
 CodeCarbon is a development dependency, following the participant guide. Energy
 comparison runs **after training**, with three fresh processes per model in seeded
-randomized order, using the same 11,500 distinct prompts. A separate offline tracker
+randomized order, using the same **3,750 label-free old-development texts**, unseen
+by the current fitted models after duplicate-group quarantine. Their labels are
+not used for accuracy or decision tuning. Separate throughput diagnostics on
+11,500 familiar training prompts can be optimistic for a confidence cascade;
+they are not the primary energy comparison. Neither workload uses the strict
+holdout. A separate offline tracker
 starts before launching each inference interpreter and stops after it exits. It
 includes startup, imports, loading, text processing and JSON output. CodeCarbon
 process mode includes the instrumentation process and descendants, so monitoring
@@ -222,6 +228,116 @@ illustration only, 82% actual hidden-test accuracy would require total server GW
 below approximately 0.0306g to beat score 0.7949. CV accuracy is not hidden-test
 accuracy, and local usage estimates cannot be substituted into that ranking.
 The snapshot is not represented as a live verified leaderboard fetch.
+
+## Thresholds, calibration, shared experts and confidence routing
+
+Reproduce the additional experiments after the classical and LSTM runs:
+
+```bash
+uv run --locked python -m unittest -v test_decisions
+uv run --locked python train_decisions_cv.py
+uv run --locked python verify_decisions.py
+uv run --locked python measure_impact.py
+```
+
+`reports/decision_protocol.json` fixes the grid before this round's outer
+evaluation. Every threshold, blend weight and routing margin is chosen from
+three inner out-of-fold predictions inside the corresponding outer training
+pool. Vocabularies, IDF and NB ratios are refitted inside each fold. Sigmoid and
+isotonic calibrators learn from outer-training OOF probabilities and are assessed
+on outer validation, never on their fitting scores. The fixed logistic stacking
+head likewise learns only from training OOF expert outputs. These are additional
+internal research comparisons after earlier results informed the candidate set;
+the best of many outer scores is not an independent performance estimate.
+
+Threshold tuning changes the cutoff between safe and unsafe. Probability
+calibration instead learns a mapping from a model's scores to estimated
+probabilities; better log loss or Brier score need not improve classification
+accuracy. Their default threshold remains 0.5. The soft vote averages ordinary
+and NB-reweighted word/character logistic probabilities, while the stack uses
+three expert log odds plus their disagreement as nonlinear decision features.
+
+The cascade first runs inexpensive word-only LR. For uncertain cases only,
+it computes character features and consults the combined experts. Training-inner
+CV selects the least-routing option within 0.25 percentage points of its best
+soft-vote accuracy. Feature extraction is shared: the smaller word vocabulary is
+projected from the large word representation and renormalized, and the character
+matrix is computed once per routed subset. NB ratios are fused into the linear
+coefficients. Probability parity against the original separately fitted pipelines
+is checked on every outer fold. This saves preprocessing without changing the
+represented expert decisions.
+
+| Procedure | Grouped outer OOF accuracy |
+| --- | ---: |
+| Fixed NB C16, cutoff 0.5 | **82.59%** |
+| Nested decision selection / soft vote | 82.57% |
+| Fixed logistic stack | 82.54% |
+| NB with isotonic calibration | 82.56% |
+| NB with inner-tuned cutoff | 82.50% |
+| NB with sigmoid calibration | 82.45% |
+| Confidence cascade | 82.28% |
+| Small bidirectional LSTM | 79.47% |
+
+There is **no demonstrated accuracy improvement** over the fixed NB control.
+The soft vote has three fewer correct OOF predictions; its final fitted blend
+uses equal ordinary/NB weights and cutoff 0.49. The cascade uses fast cutoff
+0.52, margin 0.15 and slow cutoff 0.49. These final settings come from eligible
+training-only CV, not the held-out development or strict holdout labels.
+`reports/decision_verification.json` contains paired error counts and conditional
+group-bootstrap intervals, offline contracts, hashes and routing fractions on
+both familiar and unseen workloads. `reports/local_impact_comparison.json`
+reports the separate repeated local resource measurements.
+
+There are secondary benefits worth distinguishing from accuracy: the soft vote
+improves OOF log loss from 0.3854 to 0.3802 and six-language macro accuracy from
+72.12% to 72.70%. The stack's log loss is 0.3788. NB threshold tuning increases
+unsafe recall from 80.99% to 82.49%, while slightly lowering overall accuracy.
+Those may matter for a different safety operating objective; this challenge
+ranks accuracy times impact. The cascade routes 19.52% of unseen development
+prompts versus only 4.41% of familiar training prompts, confirming why its
+training-text timing alone would overstate the benefit on new text.
+
+Completed local comparison (medians of three fresh processes on the same
+3,750 unseen texts, with CodeCarbon instrumentation):
+
+| Model | Wall time (s) | Estimated usage energy (Wh) | Peak process-tree RAM (MiB) |
+| --- | ---: | ---: | ---: |
+| NB C16 | 4.91 | 0.01183 | 210 |
+| Soft vote | 5.30 | 0.01299 | 248 |
+| Stack | 5.20 | 0.01270 | 265 |
+| Cascade | 4.23 | 0.01029 | 248 |
+| LSTM | 2.62 | 0.00600 | 80 |
+
+The cascade reduces median wall time about 14% and estimated usage energy about
+13% locally, at a 0.30-point OOF accuracy cost. It uses more peak RAM than the NB
+control. The LSTM saves more resources but loses 3.12 accuracy points. These
+short local runs do not establish an official impact or ranking improvement.
+`reports/current_comparison.json` combines scores, resource measurements,
+limitations and the next-step recommendation. The final nested decision selector
+and soft vote produce identical artifacts; their separate timing series are not
+independent replications of different models. All 22 locked unit tests pass,
+and the artifact verifier checks all seven decision entry points offline.
+
+The next escalation should address the six-language coverage gap, not increase
+recurrent depth automatically. Review training-inner OOF errors for vocabulary
+coverage and semantic intent, then freeze a small experiment comparing a
+language-balanced training loss or a compact general multilingual pretrained
+encoder fine-tuned only on the supplied data. General pretraining provenance
+must be checked, and no checkpoint already trained for safety/moderation should
+be used. A larger model should advance only after both grouped validation and
+full-process resource measurements justify it. Keep the 3,713-row strict subset
+for one frozen final decision; continued reuse of outer CV remains adaptive
+research. These future experiments are not implemented or scored in this round.
+
+Server-ready entry points and weights are `eval_nb16_audited.py` with
+`models/nb16_audited.joblib`, `eval_decision_ensemble.py` with
+`models/decision_ensemble.joblib`, and `eval_decision_cascade.py` with
+`models/decision_cascade.joblib`. Include `decision_models.py`, `data_protocol.py`,
+`safety_features.py`, `my_eval.py` and the selected entry point as code, together
+with `pyproject.toml` and `uv.lock`; upload the matching ignored weights separately.
+All execute offline on CPU; PyTorch and CodeCarbon are training/measurement
+dependencies and are not imported during their inference. Code is not committed
+or submitted automatically. `AGENTS.md` requires confirmation for each action.
 
 ## Classical baseline experiments (historical exploratory workflow)
 
