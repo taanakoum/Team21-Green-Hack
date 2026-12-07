@@ -1,656 +1,83 @@
-# LLM safety: team template
+# LLM safety: EcoWarriors
 
-Starter repository for the Green AI Hack LLM safety challenge. Your team classifies prompts sent to an LLM as safe (`0`) or unsafe (`1`). Prompts are in English, German, Spanish, French, Italian or Dutch.
+Green AI Hack entry: classify prompts sent to an LLM as safe (`0`) or unsafe (`1`). Prompts are in English, German, Spanish, French, Italian or Dutch. Participant guide: <https://docs.greenaihack.org>.
 
-## Data
+## Strategy
 
-The training set has 25,000 labelled prompts, half safe and half unsafe:
-<https://greenaihack-datasets.s3.fr-par.scw.cloud/llm-safety/v1/train.csv>.
-It has the same columns as `data/sample.csv`, and texts can span several lines. Split it yourself for validation, and don't commit it: keep it under `data/` locally (`data/train.csv` is ignored). The hidden test set has 11,500 prompts, also half safe and half unsafe. Submissions are scored on accuracy and on the environmental impact of their inference.
+Ranking score = accuracy × (1 − GWP / GWP_ref), and GWP_ref is 1 g CO2-eq. Even a 15 s GPU run emits only about 0.03 g, so impact scores are all between 0.96 and 0.999 and **accuracy decides the ranking**. On the leaderboard, one accuracy point is worth about 6 s of GPU run time.
 
-The participant guide is at <https://docs.greenaihack.org>.
+So we fine-tune a pretrained multilingual encoder, which reaches about 90% on our grouped validation split against about 83% for TF-IDF models. We then make its inference as cheap as possible:
 
-## Validation protocol 2.1: use this for model selection
+| Optimisation | Where |
+|---|---|
+| Pure-torch encoder (no `transformers` import at run time) | `encoder.py` |
+| Torch import, CUDA initialisation and weight loading in a background thread while the CSV is read and tokenized | `my_eval.py` |
+| Vocabulary pruned to the tokens used in training (embeddings are most of the weights) and stored in fp16 | `train.py`, `encoder.py` |
+| Weights loaded straight to the GPU, with no random initialisation | `encoder.load_model` |
+| Length-sorted, token-budget batches (almost no padding), fp16 on the L4 GPU | `my_eval.py` |
+| Bytecode precompiled during the (unmeasured) install | `pyproject.toml` |
+| Optional TF-IDF blend, kept only if it adds at least 0.5 points on validation | `train.py` |
 
-**The earlier development scores are exploratory, not unbiased test estimates.**
-Repeated development-set tuning can select noise. A stronger duplicate audit also
-found surface-similar prompts crossing the old partitions. Historical reports and
-artifacts are retained for reproducibility; they are not retroactively certified
-by the new protocol. The new primary internal evaluation is nested grouped CV.
+## Files
 
-Reproduce the audit and validation:
+| File | Purpose |
+|---|---|
+| `my_eval.py` | Submission script (GPU fp16, CPU fallback, fully offline) |
+| `encoder.py` | BERT/XLM-R classifier shared by training and inference |
+| `train.py` | Fine-tuning: grouped 90/10 validation, epoch choice, 100% refit |
+| `train_colab.ipynb` | Runs `train.py` on a free Colab T4 GPU |
+| `measure.py` | Local CodeCarbon measurement of a full `my_eval.py` run |
+| `test_pipeline.py` | Tests, including exact agreement with Hugging Face on BERT and XLM-R |
 
-```bash
-uv sync --locked
-uv run --locked python audit_data.py
-uv run --locked python train_nested_cv.py
-uv run --locked python verify_cv_model.py
-uv run --locked python -m unittest -v test_data_protocol
-```
-
-The audit estimates languages with Lingua, restricted to the six challenge
-languages. Low-confidence and very short inputs remain `uncertain`; substantial
-sentence/line chunks with conflicting confident language estimates are marked
-`mixed`. These are **estimated metadata, not human language annotations**. The
-detector can still misidentify mixed or unsupported languages. It is not a safety
-classifier, supplies no safety labels/features, and is never imported at inference.
-
-Estimated full-data counts are English 18,260; Spanish 1,013; French 984;
-German 983; Dutch 974; Italian 964; uncertain 1,762; mixed 60. English dominates
-the overall metric. CV therefore stratifies by **language estimate x safety
-label**, keeping duplicate groups intact. Performance is reported overall,
-per estimated language with support, and as an equal-weight average of the six
-language accuracies. The macro average is a diagnostic, not the challenge score.
-Rare language/label cells with fewer than three groups use the largest same-label
-stratum for fold balancing only; their real tags and rows remain in evaluation.
-
-Duplicate grouping combines the earlier word-trigram MinHash/Jaccard check with
-character 5-gram similarity, punctuation/format-normalized matches and numerical
-templates. Aggressive normalization is used **only for grouping**, never as an
-automatic alteration of model inputs. The audit finds 24,760 groups, including
-270 character-near-duplicate pairs. There are no conflicting labels for exactly
-identical raw text; six broader similarity groups contain both labels, which can
-reflect meaningful edits. Their labels are preserved and their members stay together.
-Approximate surface matching does not certify absence of semantic paraphrases or
-translations. Numerical templates can conservatively group distinct intents.
-
-The stronger audit finds 17 groups crossing old train/development and 30 crossing
-old train/holdout. The new eligible training pool excludes 71 overlapping training
-rows, leaving **17,430 rows**. No rows are moved into evaluation. Of the original
-3,749 held-out rows, **36 were historically overlapping** and are not pristine
-evaluation evidence under this audit. The remaining **3,713-row surface-disjoint
-strict subset remains unscored**. All original rows remain in the raw dataset and
-original manifest; excluded evaluation rows are never silently replaced or pooled
-into training. See `reports/data_audit.json` for counts and distributions.
-
-Cleaning is deliberately conservative: canonical Unicode NFC and line endings
-only, with raw-vs-clean ablations when text changes. Exactly one input changes
-under that policy. Nine inputs have Unicode format characters and three have
-other control characters; they are flagged, not automatically stripped. There
-are no empty prompts, replacement characters, NULs, duplicate IDs or inconsistent
-`label_str` values. Accents, negation, punctuation, casing, code/indentation and
-labels are retained. No translation, stemming, stop-word removal, synthetic
-examples or minority-language deletion is performed. The source CSV is unchanged.
-
-`reports/validation_protocol.json` freezes the candidate grid, seeds, fold counts
-and selection rule before outer evaluation. Protocol 2.1 corrected a rare-stratum
-preflight warning; superseded preflight files are marked aborted and are not part
-of the reported evaluation. The evaluation is:
-
-1. Split the eligible pool into **three outer folds** by estimated language/label,
-   with all members of each duplicate group in one fold.
-2. In each outer training pool, run **three inner folds** over a small, fixed grid
-   of word-only, compact combined, full combined and NB-reweighted logistic models.
-   TF-IDF vocabulary/IDF and supervised NB ratios are fitted anew on each inner-fit
-   subset. No global fitted vectorizer or legacy artifact is reused.
-3. Apply a predeclared one-standard-error simplicity heuristic: among candidates
-   close to the highest inner mean accuracy, prefer fewer features, no NB scaling,
-   then stronger regularization. This heuristic does not provide an exact standard
-   error or a confidence guarantee because CV folds are correlated.
-4. Refit the selected configuration on the outer training pool and evaluate its
-   outer validation fold once. Aggregate these out-of-fold predictions to estimate
-   the **selection procedure**. Separately report fixed classical controls, refitted
-   on the same outer training pools. The maximum tuning score is not a test score.
-5. After outer evaluation, run inner CV on all eligible training rows to choose a
-   deployment configuration, then fit `models/cv_selected.joblib`. Its tuning score
-   is labelled separately; it is not substituted for the outer estimate.
-
-Out-of-fold results and language slices are in `reports/nested_cv_results.json`.
-Group bootstrap intervals reflect clustered out-of-fold sample variability, not
-all uncertainty from training, split choice or prior research. Earlier exploration
-informed the candidate grid, so this remains retrospective internal validation.
-Do not repeatedly invent new candidates from outer-fold results and call their
-maximum unbiased. Final independent evaluation remains necessary, with the
-semantic-duplicate limitation explicitly retained.
-
-The new server entry point is `eval_cv_selected.py`, with
-`models/cv_selected.joblib`. Include `data_protocol.py`, `safety_features.py`,
-`my_eval.py`, the entry point, `pyproject.toml` and `uv.lock` with the code. Language
-detection is audit-only. All fitted transforms are bundled for offline inference.
-
-Completed protocol 2.1 results: the nested selection procedure reaches **82.32%
-out-of-fold accuracy** (outer-fold sample SD 0.75 percentage points; descriptive
-group-bootstrap interval 81.75-82.87%). Fixed word LR, original combined LR and
-NB-at-C16 controls score 80.82%, 82.35% and 82.59%, respectively. These controls
-are comparisons, not permission to choose the largest outer score as an unbiased
-winner. Final training-only CV selects **medium combined LR at C=2**, with 50,000
-word and 75,000 character-feature caps and NFC/line-ending canonicalization.
-It is refitted on all 17,430 eligible rows. Its independent final accuracy is
-not measured yet; outer scores describe the selection procedure.
-
-The nested procedure's estimated-language accuracies are English 85.31%,
-German 68.20%, Spanish 70.34%, French 71.20%, Italian 70.15% and Dutch 67.26%.
-The equal-weight six-language average is **72.08%**, exposing a weakness hidden
-by the English-heavy overall metric. Uncertain/mixed rows remain included in
-overall accuracy and are reported separately. New CV results are not a controlled
-estimate of how much the old score was inflated: training-set size, grouping and
-selection protocol also differ. Avoid claiming such a causal difference.
-
-`reports/cv_model_verification.json` confirms group separation, one OOF prediction
-per eligible row, reproduced scores, source/model hashes and offline CSV/JSON
-contracts. Three fresh-process CPU runs on 11,500 distinct prompts have median
-runtime **8.27 seconds** and peak process-tree RAM about **180 MiB**. These are
-local resource measurements, not official GWP. All 17 tests pass, including
-validation-vocabulary/label isolation and rare-stratum behavior.
-
-This protocol follows the model-selection-bias concerns in
-[Cawley and Talbot (2010)](https://jmlr.org/papers/v11/cawley10a.html), the separate
-inner/outer evaluation structure illustrated in
-[scikit-learn's nested-CV example](https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html),
-and the contamination motivation of
-[Lee et al. (2022)](https://aclanthology.org/2022.acl-long.577/).
-These papers motivate safeguards; they do not prove this dataset is contamination-free.
-
-The LSTM experiment described in
-`reports/recurrent_escalation_option.json` is now complete: one compact bidirectional encoder,
-padding-masked pooling and a binary classification head, evaluated with the same
-inner/outer separation. Classification research such as
-[Zhou et al. (2016)](https://aclanthology.org/C16-1329/) motivates this baseline.
-An autoregressive decoder is not required for one output bit; the translation
-results of [Sutskever et al. (2014)](https://arxiv.org/abs/1409.3215) do not establish
-superiority here. The tested 32-unit encoder scores **79.47%**, below the fixed
-NB C16 control's **82.59%**; a 64-unit variant was not trained. LSTMs are not labelled
-current state of the art. Any future recurrent/pretrained model must demonstrate an
-accuracy/impact benefit rather than merely greater complexity.
-
-## Audited LSTM comparison and local energy estimates
-
-Run the recurrent experiment and comparison after protocol 2.1:
-
-```bash
-uv run --locked python -m unittest -v test_lstm test_impact
-uv run --locked python train_lstm_cv.py
-uv run --locked python compare_lstm.py
-uv run --locked python measure_impact.py
-```
-
-The LSTM protocol is frozen in `reports/lstm_protocol.json`: learned 32-dimensional
-character-subword embeddings, one bidirectional LSTM layer with 32 hidden units
-per direction, masked mean/max pooling and a binary classification head. Input
-dropout is 0.2, output dropout 0.3, AdamW learning rate 0.003, weight decay 0.01,
-and gradient clipping 1. No pretrained task model or external training data is used.
-Only epoch count is selected by three inner folds, using mean validation log loss
-across commonly evaluated epochs (maximum 12; patience 3 per fold). Architecture
-and learning rate do not change from outer-fold results.
-
-It uses the exact same 17,430 eligible rows, duplicate groups, language/label
-stratification and three outer folds as the classical comparison. Each inner
-vocabulary is fitted only on its inner-fit text. Long inputs retain separate head
-and tail segments within 192 positions; recurrent state resets at the omitted
-region. Variable-length packing and masked pooling prevent padding from changing
-predictions. A fixed seed is used rather than selecting the best random seed.
-
-The trained forward pass is exported to NumPy, including PyTorch's input/forget/
-candidate/output gates in both directions. Export probabilities are checked on
-every outer validation row, and predicted labels must agree exactly. Tests also
-cover Unicode, empty inputs, batch-padding invariance and head/tail state resets.
-Server inference does not import PyTorch or CodeCarbon and never uses the GPU.
-The entry point is `eval_lstm.py`, artifact `models/lstm.joblib`; include
-`lstm_models.py`, `sequence_models.py` and `my_eval.py` with it.
-
-`reports/lstm_cv_results.json` records training curves, epoch selection, OOF scores,
-language slices and export checks. `reports/lstm_comparison.json` compares its
-paired OOF predictions against the fixed NB C=16 control and nested classical
-selection procedure, with group-bootstrap difference intervals. These remain
-internal comparisons after prior research, not new independent test results.
-The strict holdout remains unscored. The final NB control is refitted on exactly
-the same eligible rows as the LSTM as `models/nb16_audited.joblib`, served through
-`eval_nb16_audited.py`; older exploratory weights are not silently reused.
-
-CodeCarbon is a development dependency, following the participant guide. Energy
-comparison runs **after training**, with three fresh processes per model in seeded
-randomized order, using the same **3,750 label-free old-development texts**, unseen
-by the current fitted models after duplicate-group quarantine. Their labels are
-not used for accuracy or decision tuning. Separate throughput diagnostics on
-11,500 familiar training prompts can be optimistic for a confidence cascade;
-they are not the primary energy comparison. Neither workload uses the strict
-holdout. A separate offline tracker
-starts before launching each inference interpreter and stops after it exits. It
-includes startup, imports, loading, text processing and JSON output. CodeCarbon
-process mode includes the instrumentation process and descendants, so monitoring
-overhead is included. CPU load/TDP and process RAM are estimates; RAM and CPU
-power are not manually assigned. The configured GPU list is empty because all
-compared inference models are CPU-only; recorded GPU energy must be zero.
-
-The tracker uses the **French electricity mix** for standardized comparison. This
-is not a claim about actual local electricity. Sampling is 0.5 seconds; short-run
-noise, OS caches and hardware-model assumptions limit precision. The local GPU
-does not expose power counters, but its power is excluded from these CPU-only
-comparisons; setup warnings are retained in the raw logs. Tracker output is CSV
-only, with no API uploads. `reports/local_impact_comparison.json` records usage
-estimates and ranges. Raw per-run CSV/logs live under ignored `artifacts/impact/`.
-No local measurement is called evaluator total GWP: embodied impact, server
-hardware and actual hidden-test accuracy are unavailable locally.
-
-The user-supplied leaderboard snapshot is in `reports/leaderboard_context.json`.
-Its rounded impact/GWP columns imply a reference footprint near 1 gram. As an
-illustration only, 82% actual hidden-test accuracy would require total server GWP
-below approximately 0.0306g to beat score 0.7949. CV accuracy is not hidden-test
-accuracy, and local usage estimates cannot be substituted into that ranking.
-The snapshot is not represented as a live verified leaderboard fetch.
-
-## Thresholds, calibration, shared experts and confidence routing
-
-Reproduce the additional experiments after the classical and LSTM runs:
-
-```bash
-uv run --locked python -m unittest -v test_decisions
-uv run --locked python train_decisions_cv.py
-uv run --locked python verify_decisions.py
-uv run --locked python measure_impact.py
-```
-
-`reports/decision_protocol.json` fixes the grid before this round's outer
-evaluation. Every threshold, blend weight and routing margin is chosen from
-three inner out-of-fold predictions inside the corresponding outer training
-pool. Vocabularies, IDF and NB ratios are refitted inside each fold. Sigmoid and
-isotonic calibrators learn from outer-training OOF probabilities and are assessed
-on outer validation, never on their fitting scores. The fixed logistic stacking
-head likewise learns only from training OOF expert outputs. These are additional
-internal research comparisons after earlier results informed the candidate set;
-the best of many outer scores is not an independent performance estimate.
-
-Threshold tuning changes the cutoff between safe and unsafe. Probability
-calibration instead learns a mapping from a model's scores to estimated
-probabilities; better log loss or Brier score need not improve classification
-accuracy. Their default threshold remains 0.5. The soft vote averages ordinary
-and NB-reweighted word/character logistic probabilities, while the stack uses
-three expert log odds plus their disagreement as nonlinear decision features.
-
-The cascade first runs inexpensive word-only LR. For uncertain cases only,
-it computes character features and consults the combined experts. Training-inner
-CV selects the least-routing option within 0.25 percentage points of its best
-soft-vote accuracy. Feature extraction is shared: the smaller word vocabulary is
-projected from the large word representation and renormalized, and the character
-matrix is computed once per routed subset. NB ratios are fused into the linear
-coefficients. Probability parity against the original separately fitted pipelines
-is checked on every outer fold. This saves preprocessing without changing the
-represented expert decisions.
-
-| Procedure | Grouped outer OOF accuracy |
-| --- | ---: |
-| Fixed NB C16, cutoff 0.5 | **82.59%** |
-| Nested decision selection / soft vote | 82.57% |
-| Fixed logistic stack | 82.54% |
-| NB with isotonic calibration | 82.56% |
-| NB with inner-tuned cutoff | 82.50% |
-| NB with sigmoid calibration | 82.45% |
-| Confidence cascade | 82.28% |
-| Small bidirectional LSTM | 79.47% |
-
-There is **no demonstrated accuracy improvement** over the fixed NB control.
-The soft vote has three fewer correct OOF predictions; its final fitted blend
-uses equal ordinary/NB weights and cutoff 0.49. The cascade uses fast cutoff
-0.52, margin 0.15 and slow cutoff 0.49. These final settings come from eligible
-training-only CV, not the held-out development or strict holdout labels.
-`reports/decision_verification.json` contains paired error counts and conditional
-group-bootstrap intervals, offline contracts, hashes and routing fractions on
-both familiar and unseen workloads. `reports/local_impact_comparison.json`
-reports the separate repeated local resource measurements.
-
-There are secondary benefits worth distinguishing from accuracy: the soft vote
-improves OOF log loss from 0.3854 to 0.3802 and six-language macro accuracy from
-72.12% to 72.70%. The stack's log loss is 0.3788. NB threshold tuning increases
-unsafe recall from 80.99% to 82.49%, while slightly lowering overall accuracy.
-Those may matter for a different safety operating objective; this challenge
-ranks accuracy times impact. The cascade routes 19.52% of unseen development
-prompts versus only 4.41% of familiar training prompts, confirming why its
-training-text timing alone would overstate the benefit on new text.
-
-Completed local comparison (medians of three fresh processes on the same
-3,750 unseen texts, with CodeCarbon instrumentation):
-
-| Model | Wall time (s) | Estimated usage energy (Wh) | Peak process-tree RAM (MiB) |
-| --- | ---: | ---: | ---: |
-| NB C16 | 4.91 | 0.01183 | 210 |
-| Soft vote | 5.30 | 0.01299 | 248 |
-| Stack | 5.20 | 0.01270 | 265 |
-| Cascade | 4.23 | 0.01029 | 248 |
-| LSTM | 2.62 | 0.00600 | 80 |
-
-The cascade reduces median wall time about 14% and estimated usage energy about
-13% locally, at a 0.30-point OOF accuracy cost. It uses more peak RAM than the NB
-control. The LSTM saves more resources but loses 3.12 accuracy points. These
-short local runs do not establish an official impact or ranking improvement.
-`reports/current_comparison.json` combines scores, resource measurements,
-limitations and the next-step recommendation. The final nested decision selector
-and soft vote produce identical artifacts; their separate timing series are not
-independent replications of different models. All 22 locked unit tests pass,
-and the artifact verifier checks all seven decision entry points offline.
-
-The next escalation should address the six-language coverage gap, not increase
-recurrent depth automatically. Review training-inner OOF errors for vocabulary
-coverage and semantic intent, then freeze a small experiment comparing a
-language-balanced training loss or a compact general multilingual pretrained
-encoder fine-tuned only on the supplied data. General pretraining provenance
-must be checked, and no checkpoint already trained for safety/moderation should
-be used. A larger model should advance only after both grouped validation and
-full-process resource measurements justify it. Keep the 3,713-row strict subset
-for one frozen final decision; continued reuse of outer CV remains adaptive
-research. These future experiments are not implemented or scored in this round.
-
-Server-ready entry points and weights are `eval_nb16_audited.py` with
-`models/nb16_audited.joblib`, `eval_decision_ensemble.py` with
-`models/decision_ensemble.joblib`, and `eval_decision_cascade.py` with
-`models/decision_cascade.joblib`. Include `decision_models.py`, `data_protocol.py`,
-`safety_features.py`, `my_eval.py` and the selected entry point as code, together
-with `pyproject.toml` and `uv.lock`; upload the matching ignored weights separately.
-All execute offline on CPU; PyTorch and CodeCarbon are training/measurement
-dependencies and are not imported during their inference. Code is not committed
-or submitted automatically. `AGENTS.md` requires confirmation for each action.
-
-## Pretrained multilingual transformer experiment
-
-The next experiment uses `hotchpotch/mMiniLMv2-L6-H384`, pinned to
-`f5eaf12462a07081253de2d468b7d135b30e5a57`. The publisher describes this as a
-re-upload of Microsoft's general multilingual MiniLMv2, not a safety classifier.
-Its provenance and file checksums are recorded in `reports/transformer_source.json`;
-the weights are checked against the pinned Hub digest. The community re-upload
-has not been byte-compared with Microsoft's original OneDrive archive. See the
-[checkpoint card](https://huggingface.co/hotchpotch/mMiniLMv2-L6-H384) and
-[MiniLMv2 paper](https://arxiv.org/abs/2012.15828). No external task-training data
-or off-the-shelf safety/moderation checkpoint is used.
-
-The six-layer, 384-wide encoder retains its pretrained multilingual tokenizer.
-Learning a new vocabulary would discard the alignment with pretrained embedding
-rows. Text receives NFC/line-ending canonicalization, preserving case, accents,
-punctuation and negation. Inputs exceeding 128 tokens retain head/tail segments
-with an explicit separator. Embeddings and the first five blocks stay frozen in
-evaluation mode; only the last block and a CLS/mean-pooled binary head are tuned.
-The label-free frozen prefix is cached once. This cache is reusable across folds
-because no part of its transformation ever learns from challenge text or labels.
-Every trained final block/head starts from the same pretrained weights/seed.
-
-Epoch selection and the frozen-feature linear reference use the same audited
-three outer/three inner grouped language/label folds as the classical controls.
-Only inner mean log loss selects epochs, at most four. The decision threshold
-stays 0.5. Neither old development nor strict holdout labels are used. Protocol
-and actual completed results live in `reports/transformer_protocol.json` and
-`reports/transformer_cv_results.json`. This remains adaptive internal research
-after prior CV and aggregate server results, not a new independent test.
+## 1. Set up
 
 ```bash
 uv sync --locked
-uv run --locked python -m unittest -v test_transformer
-uv run --locked python prepare_transformer.py --download
-uv run --locked python prepare_transformer.py
-uv run --locked python train_transformer_cv.py
-uv run --locked python export_transformer.py
-uv run --locked python verify_transformer.py
-uv run --locked python measure_impact.py --models nb16_audited decision_cascade transformer --report reports/transformer_impact_comparison.json
+curl -fsSL -o data/train.csv https://greenaihack-datasets.s3.fr-par.scw.cloud/llm-safety/v1/train.csv
+uv run --locked python -m unittest -v test_pipeline
 ```
 
-The export stores embeddings row-wise in int8 and dequantizes only looked-up rows.
-Constant matrix weights use dynamic per-channel int8 ONNX quantization. Actual
-quantized predictions are evaluated on every outer row; floating-point scores
-are not silently assigned to the deployment model. Full-encoder checks verify
-the float16 frozen cache against uncached inference. The offline server entry
-point is `eval_transformer.py`, with the complete `models/minilm_int8` folder and
-`transformer_runtime.py`. Runtime dependencies are Tokenizers, NumPy and CPU ONNX
-Runtime; no PyTorch, Transformers, download or GPU is used during inference.
-Model JSON/tokenizer files and weights are ignored as files, not ignored folders.
-The model must pass verification and resource measurement before promotion.
+`uv.lock` pins `torch 2.14.1`: the CUDA 12.6 build on Linux x86_64 (the L4 evaluation machine), PyPI builds elsewhere. Don't commit `data/train.csv`.
 
-## Classical baseline experiments (historical exploratory workflow)
+## 2. Train (not scored, so use a GPU)
 
-Install the exact dependencies and reproduce the comparison from the repository root:
+Open `train_colab.ipynb` in Google Colab with a T4 GPU and upload `encoder.py` and `train.py`. Unzip the downloaded `safety_model.zip` at the repository root. It contains `models/safety_model/` and `reports/training_report.json`.
+
+On a machine with a GPU you can run it directly:
 
 ```bash
-uv sync --locked
-uv run --locked python -m unittest -v test_baselines
-uv run --locked python train_baselines.py
-uv run --locked python verify_baselines.py
+uv run python train.py                                            # MiniLM-L12 (default)
+uv run python train.py --base FacebookAI/xlm-roberta-base --lr 3e-5 --epochs 3
+uv run python train.py --validate-only                            # skip the 100% refit
 ```
 
-Training uses only `data/train.csv`. A fixed seed and 20 approximately stratified
-group folds allocate about 70% to training, 15% to development, and 15% to a
-reserved final holdout. Normalized duplicates and detected near-duplicates stay
-together. Near-duplicate detection uses approximate MinHash candidates and word
-trigram Jaccard similarity of at least 0.85; semantic paraphrases and translations
-can still escape detection. Conflicting original labels are preserved.
-TF-IDF vocabularies and IDF weights are fitted on the training partition only.
-Three regularization values per model are compared on development accuracy;
-the holdout is not evaluated. Accuracy intervals in the report are descriptive
-row-level Wilson intervals, not a correction for tuning or correlated examples.
+Only general pretrained encoders are allowed as bases, never safety, moderation or toxicity classifiers. Fine-tuning uses only `data/train.csv`. Keep a larger model only if its validation accuracy is at least about 1 point higher.
 
-Aggregate metrics, paired error counts and prompt-length slices are in
-`reports/baseline_results.json`. Local full-process timing and sampled process-tree
-RAM for three fresh runs of 11,500 rows per model are in
-`reports/baseline_benchmark.json`. The benchmark repeats development prompts;
-it is a performance workload, not another accuracy evaluation. Timings include
-startup, imports, loading, preprocessing, prediction and JSON output. OS caches
-may be warm. These results do not measure GWP or the official ranking score.
-
-Models include both the fitted TF-IDF features and classifier. They use CPU only,
-need no downloads, and are ignored by Git. Each has a server entry point:
-
-| Script | Model artifact |
-| --- | --- |
-| `eval_word_nb.py` | `models/word_nb.joblib` |
-| `eval_word_lr.py` | `models/word_lr.joblib` |
-| `eval_char_svm.py` | `models/char_svm.joblib` |
-| `eval_word_char_lr.py` | `models/word_char_lr.joblib` |
-| `my_eval.py` | `models/baseline.joblib` (copy of development accuracy winner) |
-
-The saved models remain trained on the training partition, preserving the
-development comparison and reserved holdout for later experiments. They can run
-on the server in this state; final all-data retraining should follow model selection.
-Artifact SHA-256 hashes and script mappings are in `reports/model_manifest.json`.
-Copy weights separately when sharing with a teammate; never commit them.
-
-Verify the default entry point offline in PowerShell:
-
-```powershell
-$env:HF_HUB_OFFLINE = "1"
-uv run --locked python my_eval.py
-```
-
-The inference script reads only `id` and `text` from `GREENAIHACK_TEST_DATA`
-(or `data/sample.csv` locally). It supports multiline CSV text, batches 512 rows,
-preserves row order, writes integer labels to `predictions.json`, and logs no inputs
-or predictions. The verifier checks external labels-free CSVs, Unicode, quoted
-commas, embedded newlines, empty text, empty files with headers, and output shape.
-
-Before a server evaluation, code, entry points, `pyproject.toml` and `uv.lock`
-must be committed with team approval, and the matching weights uploaded with
-`--model`. For the default winner, the submission command is:
+## 3. Check locally
 
 ```bash
-uvx greenaihack@latest submit --script my_eval.py --model models/baseline.joblib --name classical-baseline-v1
+HF_HUB_OFFLINE=1 uv run --locked python my_eval.py           # data/sample.csv -> predictions.json
+uv run python measure.py --data artifacts/val.csv            # time, energy, accuracy if labelled
 ```
 
-This command launches a public evaluation: obtain explicit confirmation for that
-specific submission first, as required by `AGENTS.md`. The implementation and
-local verification do not commit, push or submit anything automatically.
+`artifacts/val.csv` measures true accuracy only for a `--validate-only` model. After the refit, the model has seen those rows in training.
 
-## Escalation experiments and evaluation
+## 4. Submit
 
-The next experiment round preserves the baseline artifacts and original split.
-It resumes completed stages from aggregate reports. Reproduce it in this order:
+Commit the code, `pyproject.toml` and `uv.lock`. Weights stay out of Git: `.gitignore` covers `models/**`.
 
 ```bash
-uv sync --locked
-uv run --locked python train_escalation.py --stage classical
-uv run --locked python train_escalation.py --stage mlp
-uv run --locked python train_escalation.py --stage ratio
-uv run --locked python train_escalation.py --stage subword
-uv run --locked python train_cnn.py
-uv run --locked python prepare_escalation.py
-uv run --locked python analyze_escalation.py
-uv run --locked python verify_escalation.py
-uv run --locked python verify_escalation.py --finish-checks
-uv run --locked python summarize_escalation.py
-uv run --locked python -m unittest -v test_baselines test_escalation test_sequence_models
+uvx greenaihack@latest submit --script my_eval.py --model models/safety_model --name <experiment-name>
+uvx greenaihack@latest status <id> --wait
+uvx greenaihack@latest results <id> --json > reports/server_<experiment-name>.json
 ```
 
-`train_baselines.py` must have run first to create the fixed split manifest and
-baseline artifacts. The escalation loader verifies the training CSV's SHA-256
-before reusing row indices. No stage trains on or scores the final holdout.
-All data comes from the supplied training CSV; no pretrained model or external
-training corpus is used in this round. CPU-only PyTorch is installed as a dev
-dependency for CNN training and export tests, through an explicit CPU package
-index. Every deployment model uses CPU inference without importing PyTorch.
+Results are kept for 7 days, so save them with `--json`.
 
-The controlled experiments are:
+## Options in `models/safety_model/config.json`
 
-1. **Regularization and vocabulary.** Retest the original combined features at
-   `C=16,32` against `C=8`. Larger C means weaker regularization. Reduce vocabulary
-   caps to 50,000 word/75,000 character features and 25,000/50,000; then compare
-   character 3-4 grams against 3-5 grams. Feature fitting always uses training rows.
-2. **Enriched features, tested separately.** Add word trigrams; add ordered
-   skip-bigrams separated by one or two tokens; or add 18 structural statistics.
-   Statistics include log lengths/counts and casing, digit, whitespace, diversity
-   and Unicode ratios. A training-fitted scaler and a 0.15 feature-block weight
-   keep their magnitudes controlled. Logarithms and ratios provide nonlinear
-   transformations of raw counts. These features describe form, not semantic intent.
-3. **Supervised NB reweighting.** Compute smoothed feature frequencies separately
-   for safe and unsafe training examples, then take their log ratio. Multiply each
-   TF-IDF coordinate by its learned ratio before logistic regression. This is a
-   linear classifier with supervised feature scaling, not a neural network or
-   a semantic safety rule. Test `C=0.25,1,4,8,16,32`.
-4. **Small neural networks.** Use 25,000 word/25,000 character features and one
-   ReLU hidden layer with 32 units, then 64 if the 32-unit result is within 0.5
-   percentage points of its matched linear control. Test weight decay
-   `alpha=0.01,0.1`. The linear control uses exactly the same input features.
-5. **Learned subword averaging.** Build a training-only vocabulary of 12,000
-   character 3-5 grams. Normalize raw occurrence counts to sum to one. The first
-   matrix multiplication is therefore exactly the mean of learned 32-dimensional
-   subword embeddings. Apply tanh and a sigmoid classifier. No word order is
-   retained. Compare against a linear classifier on the same averaged counts.
-6. **Bounded CNN hypothesis test.** Compose each word from up to 16 known
-   character subwords, average their learned 32-dimensional embeddings, and learn
-   convolution filters over 2, 3 and 5 consecutive words (24 channels each).
-   Max pooling and a mean-embedding branch feed a classifier with 0.3 dropout.
-   This introduces local word order. It has 391,921 parameters and uses no
-   pretrained weights. Long inputs retain the first 63 and last 64 tokens with
-   a masked gap, preventing artificial phrases across the cut. In this split,
-   334 development prompts exceed the 128-position limit.
+- `threshold`: decision threshold on the logit (default `0.0`).
+- `blend`: `{"weight": w, "file": "blend.joblib"}` or `null`. Set by `train.py`.
+- `decision: "balanced"` labels the top 50% most-unsafe rows as unsafe, using the stated 50/50 test balance. It is off by default. **Ask the organizers on Slack before enabling it.**
 
-Neural models use a second grouped split **inside the original training set**:
-15,751 inner-fit rows and 1,750 early-stopping rows. Even vocabulary fitting
-excludes early-stopping rows during parameter search. MLP training checks log
-loss after each epoch, up to 30 epochs with patience 4. CNN training uses at most
-16 epochs with patience 3. After choosing settings and epoch count internally,
-features and weights are fitted again on all 17,501 outer training rows for the
-chosen number of epochs. The development set is used to compare completed
-models, not to stop epochs. Promising MLP configurations are repeated at three
-seeds; deployment keeps the original fixed seed rather than the best repetition.
-
-The CNN forward pass is exported to a standalone NumPy implementation.
-PyTorch and NumPy probabilities are compared on all 3,750 development rows;
-predicted labels must match exactly. Padding, short texts, Unicode and truncation
-also have export tests. MLP artifacts remove unused optimizer and early-stopping
-weight copies while preserving probabilities. Saved deployment artifacts are not
-training checkpoints; reproduce training with the scripts.
-
-Scores are in `reports/escalation_results.json`. The best development accuracy
-in this round is **83.23%**, from NB-reweighted logistic regression at `C=16`,
-versus **83.09%** originally. That is only five net correct rows: 161 corrections
-and 156 regressions. It reduces false positives from 310 to 280 but increases
-missed unsafe prompts from 324 to 349, so its higher accuracy does not imply
-better unsafe recall. Treat this as a candidate, not an established generalization
-gain. The 32-unit MLP averages **82.44%** across three seeds (sample standard
-deviation **0.50 percentage points**); the 64-unit MLP scores **82.61%**, learned
-subword averaging **76.56%**, and the bounded CNN **79.12%**.
-
-`reports/escalation_error_analysis.json` records errors, confidence, log loss,
-Brier score and overlapping prompt slices. Negation/quotation markers are
-heuristics, not semantic annotations or proven error causes. For example, the
-original model scores 71.94% on 335 prompts with more than 20% unseen word tokens,
-and 80.60% on the heuristic negation slice. These motivate investigating coverage
-and context; they do not prove that a larger model will help. There are no reliable
-language annotations, so this round does not claim per-language accuracy.
-
-`reports/escalation_benchmark.json` reruns controls and finalists on **11,500
-distinct**, class-balanced prompts sampled from training rows. Only `id,text`
-are written to the benchmark CSV; it is a performance workload, not an accuracy
-evaluation. Three fresh-process runs are interleaved in a seeded randomized order.
-One numerical thread is used. Full process-tree RAM and total wall time include
-startup, imports, loading, text processing, prediction and JSON output. Earlier
-baseline timings used repeated development prompts and are not directly comparable.
-No local timing is substituted for official usage/embodied GWP or ranking score.
-The matched linear control was added with three fresh runs immediately after the
-interleaved experiment; that ordering difference and timing variation are recorded.
-`--finish-checks` verifies changed aliases, supplies any missing matched-control
-timings without rerunning existing benchmarks, and confirms CNN inference does
-not import PyTorch. `reports/escalation_summary.json` combines the conclusions,
-seed robustness and descriptive local accuracy/time frontier. Its exploratory
-paired comparison is not corrected for development selection or correlated rows.
-
-`prepare_escalation.py` creates named server bundles and a SHA-256 manifest at
-`reports/escalation_manifest.json`:
-
-| Script | Artifact | Purpose |
-| --- | --- | --- |
-| `eval_escalated.py` | `models/escalated.joblib` | Highest development accuracy |
-| `eval_refined.py` | `models/refined.joblib` | Compact classical candidate |
-| `eval_compact_char34.py` | `models/compact_char34.joblib` | Faster character 3-4 gram variant |
-| `eval_enriched.py` | `models/enriched.joblib` | Best enriched/reweighted candidate |
-| `eval_neural.py` | `models/neural.joblib` | Small TF-IDF MLP |
-| `eval_subword.py` | `models/subword.joblib` | Learned subword averaging |
-| `eval_cnn.py` | `models/cnn.joblib` | Compact CNN, NumPy inference |
-
-Ship `my_eval.py`, each selected entry point, `safety_features.py` and
-`sequence_models.py` as code, with `pyproject.toml` and `uv.lock`. Upload the
-matching model artifact separately. The verifier checks every saved candidate
-and each server entry point offline. For example, the accuracy candidate runs as
-`uv run --locked python eval_escalated.py`; a future explicitly approved submission
-would use `--script eval_escalated.py --model models/escalated.joblib`.
-
-The next conditional experiment is general multilingual encoder fine-tuning,
-after reviewing actual development mistakes for semantic intent, negation,
-quotation and coverage issues. Inspect checkpoint provenance and all six language
-coverage; exclude off-the-shelf safety/moderation/toxicity checkpoints. Fine-tune
-only on the supplied data and compare full inference impact. The current neural
-learning curves and scores do not justify promoting a larger model automatically.
-Keep the final holdout reserved until configuration selection, then evaluate once
-and retrain the chosen final configuration on all supplied data before final release.
-
-## Start your team
-
-The captain does this once:
-
-1. Click **Use this template** → **Create a new repository**. Choose your account or organization, make it **private**, and add your teammates.
-2. Clone it and register your team from inside it:
-
-   ```bash
-   git clone <your-repository-url>
-   cd <your-repository>
-   uvx greenaihack@latest register
-   ```
-
-3. Accept the offer to commit and push the setup files.
-
-Teammates clone the team repository and run `uvx greenaihack@latest login`.
-
-## What's inside
-
-| Path | Purpose |
-| --- | --- |
-| `my_eval.py` | Inference script run by the evaluation. Replace `predict()` with your model. |
-| `data/sample.csv` | Ten prompts from the training set with their labels: `id`, `text`, `label` (`0` safe, `1` unsafe) and `label_str` (`safe` or `unsafe`). The hidden test set has the same `id` and `text` columns, without labels. |
-| `models/` | Model weights. The CLI uploads them when you submit, so don't commit them to Git. |
-| `pyproject.toml`, `uv.lock` | Your Python dependencies. Add packages with `uv add`. |
-| `.gitignore` | Keeps weights, local outputs, secrets and DVC state out of Git. |
-| `AGENTS.md`, `CLAUDE.md` | Instructions for coding agents such as Claude Code, Codex or Copilot. |
-| `.dvc/`, `.dvcignore`, `.gitlab-ci.yml` | Used by the submission system. Don't edit them. |
-
-`greenaihack register` adds `greenaihack.json` and the DVC remote settings for your team.
-
-## Run locally
-
-```bash
-uv run --locked python my_eval.py
-```
-
-The script reads `data/sample.csv` and writes `predictions.json` with one label (`0` or `1`) per row, in the same order. During evaluation it reads the CSV at the path in `GREENAIHACK_TEST_DATA` instead.
-
-## Submit
-
-Commit your code, then:
-
-```bash
-uvx greenaihack@latest submit
-```
-
-See the participant guide for submitting model weights and reading results.
+Previous experiments (linear models, CNN, LSTM, cascades, frozen MiniLM) remain in Git history up to commit `34b87da`.
