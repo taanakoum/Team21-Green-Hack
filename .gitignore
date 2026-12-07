@@ -53,3 +53,5 @@ emissions.csv
 *.tflite
 *.pkl
 *.joblib
+# Tokenizers and deployment metadata are uploaded with model folders.
+/models/**/*.json

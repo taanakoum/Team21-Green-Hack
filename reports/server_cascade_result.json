@@ -1,0 +1,45 @@
+﻿{
+  "results": {
+    "commit": "35c7d3c6ed9f42de6a7e9dec13229d8d607389ab",
+    "models": [
+      "models/decision_cascade.joblib"
+    ],
+    "script": "eval_decision_cascade.py",
+    "dataset": {
+      "name": "llm-safety/v1",
+      "rows": 11500,
+      "inputs_sha256": "9306ef1b29f3f01f1f5375237c05fb1fde2b7667e1986f70f8bbdeee0b04356b"
+    },
+    "harness": {
+      "sha256": "d398a5f2f9bff39c5e8298c7340522f036bd89ff42f110a9790dd054b538b442",
+      "revision": "04fd42d0940f305f3263aca96532c73bf1597797"
+    },
+    "accuracy": 0.78,
+    "duration_s": 6.407,
+    "energy_kwh": {
+      "cpu": 3.269462363726386e-05,
+      "gpu": 0.0,
+      "ram": 3.5505010116644874e-05,
+      "total": 6.819963375390874e-05
+    },
+    "measurement": {
+      "tool": "codecarbon",
+      "backend": "docker",
+      "version": "3.3.3",
+      "gpu_used": false,
+      "cpu_model": "AMD EPYC 7413 24-Core Processor",
+      "tracking_mode": "machine",
+      "embodied_source": "Boavizta API 2.6.0 /v1/cloud/instance scaleway l4-1-24g, embedded GWP 240.0 kgCO2eq minus GPU-1 123.5 kgCO2eq over 52560 h (queried 2026-12-06)",
+      "country_iso_code": "FRA",
+      "hardware_profile": "scaleway-l4-1-24g-without-gpu",
+      "measure_power_secs": 1,
+      "idle_gpu_energy_kwh": 2.866863404604736e-05,
+      "carbon_intensity_gco2eq_per_kwh": 41.43999999999999
+    },
+    "submission_id": "0b381a94-7a12-40f4-b1a7-872e3345cdcb",
+    "schema_version": 1,
+    "total_gwp_kgco2eq": 6.771117127419262e-06,
+    "usage_gwp_kgco2eq": 2.826192822761978e-06,
+    "embodied_gwp_kgco2eq": 3.944924304657284e-06
+  }
+}

@@ -339,6 +339,58 @@ All execute offline on CPU; PyTorch and CodeCarbon are training/measurement
 dependencies and are not imported during their inference. Code is not committed
 or submitted automatically. `AGENTS.md` requires confirmation for each action.
 
+## Pretrained multilingual transformer experiment
+
+The next experiment uses `hotchpotch/mMiniLMv2-L6-H384`, pinned to
+`f5eaf12462a07081253de2d468b7d135b30e5a57`. The publisher describes this as a
+re-upload of Microsoft's general multilingual MiniLMv2, not a safety classifier.
+Its provenance and file checksums are recorded in `reports/transformer_source.json`;
+the weights are checked against the pinned Hub digest. The community re-upload
+has not been byte-compared with Microsoft's original OneDrive archive. See the
+[checkpoint card](https://huggingface.co/hotchpotch/mMiniLMv2-L6-H384) and
+[MiniLMv2 paper](https://arxiv.org/abs/2012.15828). No external task-training data
+or off-the-shelf safety/moderation checkpoint is used.
+
+The six-layer, 384-wide encoder retains its pretrained multilingual tokenizer.
+Learning a new vocabulary would discard the alignment with pretrained embedding
+rows. Text receives NFC/line-ending canonicalization, preserving case, accents,
+punctuation and negation. Inputs exceeding 128 tokens retain head/tail segments
+with an explicit separator. Embeddings and the first five blocks stay frozen in
+evaluation mode; only the last block and a CLS/mean-pooled binary head are tuned.
+The label-free frozen prefix is cached once. This cache is reusable across folds
+because no part of its transformation ever learns from challenge text or labels.
+Every trained final block/head starts from the same pretrained weights/seed.
+
+Epoch selection and the frozen-feature linear reference use the same audited
+three outer/three inner grouped language/label folds as the classical controls.
+Only inner mean log loss selects epochs, at most four. The decision threshold
+stays 0.5. Neither old development nor strict holdout labels are used. Protocol
+and actual completed results live in `reports/transformer_protocol.json` and
+`reports/transformer_cv_results.json`. This remains adaptive internal research
+after prior CV and aggregate server results, not a new independent test.
+
+```bash
+uv sync --locked
+uv run --locked python -m unittest -v test_transformer
+uv run --locked python prepare_transformer.py --download
+uv run --locked python prepare_transformer.py
+uv run --locked python train_transformer_cv.py
+uv run --locked python export_transformer.py
+uv run --locked python verify_transformer.py
+uv run --locked python measure_impact.py --models nb16_audited decision_cascade transformer --report reports/transformer_impact_comparison.json
+```
+
+The export stores embeddings row-wise in int8 and dequantizes only looked-up rows.
+Constant matrix weights use dynamic per-channel int8 ONNX quantization. Actual
+quantized predictions are evaluated on every outer row; floating-point scores
+are not silently assigned to the deployment model. Full-encoder checks verify
+the float16 frozen cache against uncached inference. The offline server entry
+point is `eval_transformer.py`, with the complete `models/minilm_int8` folder and
+`transformer_runtime.py`. Runtime dependencies are Tokenizers, NumPy and CPU ONNX
+Runtime; no PyTorch, Transformers, download or GPU is used during inference.
+Model JSON/tokenizer files and weights are ignored as files, not ignored folders.
+The model must pass verification and resource measurement before promotion.
+
 ## Classical baseline experiments (historical exploratory workflow)
 
 Install the exact dependencies and reproduce the comparison from the repository root:

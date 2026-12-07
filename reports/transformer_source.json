@@ -1,0 +1,15 @@
+{
+  "repo": "hotchpotch/mMiniLMv2-L6-H384",
+  "revision": "f5eaf12462a07081253de2d468b7d135b30e5a57",
+  "provenance": "Publisher describes re-upload of Microsoft's general multilingual MiniLMv2; no safety/moderation task fine-tuning. Community re-upload, not a byte-verified comparison to the original OneDrive archive.",
+  "card_url": "https://huggingface.co/hotchpotch/mMiniLMv2-L6-H384",
+  "paper_url": "https://arxiv.org/abs/2012.15828",
+  "sha256": {
+    "config.json": "f402af1d56778b5d9b3e2ceb1abf320870653288e8e27c2b42a925e48028c47c",
+    "model.safetensors": "8b5bf38a647f8089e5950f8c03335942534a50fc910895bbcaff6871163432e5",
+    "README.md": "dbfbea3405d4994db65310774967ff23e333b34928de5f389df65a29b4d8d20f",
+    "special_tokens_map.json": "06e405a36dfe4b9604f484f6a1e619af1a7f7d09e34a8555eb0b77b66318067f",
+    "tokenizer.json": "69564b696052886ed0ac63fa393e928384e0f8caada38c1f4864a9bfbf379c15",
+    "tokenizer_config.json": "7dcd2dcb4e28b04d671ff828727c816c1417c5330480d6ddb90af14a723ceb5f"
+  }
+}

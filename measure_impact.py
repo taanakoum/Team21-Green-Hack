@@ -100,6 +100,15 @@ def main(args):
         candidates += [("decision_"+name, "eval_decision_"+name+".py") for name in ("selected", "ensemble", "cascade", "stack")]
     if not Path("models/nb16_audited.joblib").exists():
         raise ValueError("Run compare_lstm.py first to prepare the audited classical control")
+    if args.models:
+        if "transformer" in args.models:
+            verification = json.loads(Path("reports/transformer_verification.json").read_text())
+            if not verification.get("complete"):
+                raise ValueError("Verify the quantized transformer before impact comparison")
+            candidates.append(("transformer", "eval_transformer.py"))
+        unknown = set(args.models)-{name for name,_ in candidates}
+        if unknown: raise ValueError(f"Unknown comparison models: {sorted(unknown)}")
+        candidates = [(name,script) for name,script in candidates if name in args.models]
     runs = {name: [] for name, _ in candidates}
     rng = random.Random(20261207)
     for repeat in range(3):
@@ -130,7 +139,7 @@ def main(args):
             **{f"median_{key}": statistics.median(r[key] for r in runs[name]) for key in ("inference_wall_seconds", "energy_wh", "usage_g_co2eq_french_mix")},
             "energy_wh_range": [min(r["energy_wh"] for r in runs[name]), max(r["energy_wh"] for r in runs[name])],
             "peak_process_tree_rss_mib": max(r["peak_process_tree_rss_mib"] for r in runs[name])})
-    Path("reports/local_impact_comparison.json").write_text(json.dumps(report, indent=2), encoding="utf-8")
+    Path(args.report).write_text(json.dumps(report, indent=2), encoding="utf-8")
 
 
 def unit_values_from_record(data):
@@ -142,6 +151,8 @@ if __name__ == "__main__":
     parser.add_argument("--worker", action="store_true", help=argparse.SUPPRESS)
     parser.add_argument("--script", default="eval_cv_selected.py")
     parser.add_argument("--data", default="artifacts/unseen_benchmark.csv")
+    parser.add_argument("--models", nargs="+", help="Optional model names to compare; transformer requires completed verification")
+    parser.add_argument("--report", default="reports/local_impact_comparison.json")
     parser.add_argument("--output", default="artifacts/impact/probe.json")
     options = parser.parse_args()
     worker(options) if options.worker else main(options)
