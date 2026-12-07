@@ -1,0 +1,50 @@
+{
+  "status": "planned_only",
+  "baseline_development_accuracy": 0.8309333333333333,
+  "validation_policy": "Keep the existing grouped split. Fit transforms and models only on training rows. Tune on development. Reserve the final holdout for the final model decision. Development scores are tuning estimates, not hidden-test scores.",
+  "observations": [
+    "Combined word/character logistic regression improves development accuracy by 1.6533 percentage points over word logistic regression, with 171 newly correct rows and 109 regressions.",
+    "Character SVM improves over word logistic regression by only 9 net correct rows (0.24 percentage points); treat this difference cautiously.",
+    "Both logistic regression models achieve their best tested accuracy at the largest C tested (8), so a small extension of regularization search is justified before architectural escalation.",
+    "The combined model scores 80.86% on 100-499 character prompts versus 83.69% under 100 and 86.72% at 500 or more. Length alone does not establish semantic error causes; inspect development errors before choosing a contextual model.",
+    "Model selection on official ranking remains unresolved until total GWP is measured on the evaluator; local timing and RAM are proxies only."
+  ],
+  "next_experiments_in_order": [
+    {
+      "stage": "Compact classical refinement",
+      "experiments": [
+        "Extend combined logistic regression C to 16 and 32 while retaining C=8 as the control.",
+        "At the best regularization, reduce word/character vocabulary caps to 50000/75000 and 25000/50000; compare accuracy, complete inference time, RAM and artifact size.",
+        "If vocabulary reduction is competitive, test character 3-4 grams instead of 3-5 to reduce preprocessing cost. Change one factor at a time."
+      ],
+      "objective": "Improve on 83.09% development accuracy, or retain similar accuracy at lower inference cost. Keep word-only LR as the economical control."
+    },
+    {
+      "stage": "Simple neural network with existing dependencies",
+      "experiments": [
+        "Train a one-hidden-layer MLP on capped sparse word/character TF-IDF with 32 hidden units, then 64 if justified.",
+        "Use a grouped early-stopping partition inside the training split, at most 30 epochs, and a small weight-decay search. Do not use the final holdout for early stopping.",
+        "Repeat only the promising configuration across three seeds and compare against a linear classifier with the same feature caps."
+      ],
+      "objective": "Test whether inexpensive nonlinear feature combinations provide useful gains. Benchmark startup, preprocessing and prediction together."
+    },
+    {
+      "stage": "Small sequence model if MLP gains justify escalation",
+      "experiments": [
+        "Learn subword embeddings from training text only, followed by average pooling and a classifier; then test a compact text CNN.",
+        "Use development error analysis to choose length limits and inspect long-prompt truncation failures."
+      ],
+      "objective": "Introduce learned representations and local word-order information while retaining a CPU deployment candidate."
+    },
+    {
+      "stage": "General multilingual encoder fine-tuning, conditional",
+      "experiments": [
+        "Verify checkpoint provenance and coverage of all six languages; exclude safety, moderation and toxicity checkpoints.",
+        "Fine-tune a compact general multilingual encoder only on the supplied training partition. Save all tokenizer/config/weight assets locally for offline inference.",
+        "Compare CPU quantization with batched GPU inference and account for complete process cost. Only consider a larger encoder after a clear accuracy improvement."
+      ],
+      "objective": "Address contextual failures supported by error analysis, then consider distillation or compression if the encoder is too expensive."
+    }
+  ],
+  "finalization": "After final model selection and reserved-holdout evaluation, retrain the chosen configuration on the full supplied dataset, verify offline inference, and prepare the final artifacts. Commits and each public server submission require explicit user confirmation under AGENTS.md."
+}

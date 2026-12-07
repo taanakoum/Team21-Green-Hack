@@ -1,0 +1,108 @@
+{
+  "platform": "Windows-11-10.0.26200-SP0",
+  "python": "3.12.12",
+  "rows": 11500,
+  "repeats": 3,
+  "workload": "Development texts repeated to 11,500 rows; performance benchmark only",
+  "measurement": "Fresh process each run; local OS filesystem caches may be warm. Whole process-tree RSS sampled approximately every 10ms. No GPU. No carbon measurement.",
+  "models": [
+    {
+      "name": "word_nb",
+      "runs": [
+        {
+          "wall_seconds": 4.799658499890938,
+          "sampled_peak_rss_mib": 166.49609375
+        },
+        {
+          "wall_seconds": 4.034261199878529,
+          "sampled_peak_rss_mib": 165.15625
+        },
+        {
+          "wall_seconds": 4.330120800063014,
+          "sampled_peak_rss_mib": 166.015625
+        }
+      ],
+      "median_wall_seconds": 4.330120800063014,
+      "max_sampled_peak_rss_mib": 166.49609375
+    },
+    {
+      "name": "word_lr",
+      "runs": [
+        {
+          "wall_seconds": 4.57978400005959,
+          "sampled_peak_rss_mib": 170.8359375
+        },
+        {
+          "wall_seconds": 5.220063099870458,
+          "sampled_peak_rss_mib": 172.11328125
+        },
+        {
+          "wall_seconds": 5.42640019999817,
+          "sampled_peak_rss_mib": 170.875
+        }
+      ],
+      "median_wall_seconds": 5.220063099870458,
+      "max_sampled_peak_rss_mib": 172.11328125
+    },
+    {
+      "name": "char_svm",
+      "runs": [
+        {
+          "wall_seconds": 10.606076599797234,
+          "sampled_peak_rss_mib": 176.08203125
+        },
+        {
+          "wall_seconds": 9.162626399891451,
+          "sampled_peak_rss_mib": 175.2578125
+        },
+        {
+          "wall_seconds": 7.373380299890414,
+          "sampled_peak_rss_mib": 176.95703125
+        }
+      ],
+      "median_wall_seconds": 9.162626399891451,
+      "max_sampled_peak_rss_mib": 176.95703125
+    },
+    {
+      "name": "word_char_lr",
+      "runs": [
+        {
+          "wall_seconds": 10.568183000199497,
+          "sampled_peak_rss_mib": 231.765625
+        },
+        {
+          "wall_seconds": 10.00469830003567,
+          "sampled_peak_rss_mib": 231.3046875
+        },
+        {
+          "wall_seconds": 8.340254499809816,
+          "sampled_peak_rss_mib": 233.40234375
+        }
+      ],
+      "median_wall_seconds": 10.00469830003567,
+      "max_sampled_peak_rss_mib": 233.40234375
+    }
+  ],
+  "contract_checks": [
+    {
+      "model": "word_nb",
+      "external_csv_multiline_unicode_quotes_empty_text_order": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "model": "word_lr",
+      "external_csv_multiline_unicode_quotes_empty_text_order": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "model": "char_svm",
+      "external_csv_multiline_unicode_quotes_empty_text_order": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "model": "word_char_lr",
+      "external_csv_multiline_unicode_quotes_empty_text_order": "passed",
+      "empty_csv": "passed"
+    }
+  ]
+}

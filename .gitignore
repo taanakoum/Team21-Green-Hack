@@ -36,6 +36,8 @@ Thumbs.db
 
 # Outputs of local runs
 /predictions.json
+/artifacts/
+/data/baseline_splits.json
 emissions.csv
 
 # Model weights travel through DVC at submission time, never through Git
