@@ -1,0 +1,398 @@
+{
+  "workload": "11,500 distinct rows sampled class-balanced from the original training partition; performance only, not accuracy evaluation. All controls rerun on this same workload. Earlier baseline timings used repeated development rows and should not be directly compared.",
+  "measurement": "Three fresh processes per model, interleaved randomized order, whole process-tree RSS sampled approximately every 10ms; one numerical thread; offline mode. Includes startup/imports/loading/CSV/features/prediction/JSON. OS caches may be warm. Local Windows CPU timing, not official GWP.",
+  "contract_checks": [
+    {
+      "name": "full_lr_c16",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "full_lr_c32",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "compact_50000_75000",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "compact_25000_50000",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "compact_char34",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "enriched_trigrams",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "enriched_statistics",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "enriched_skipgrams",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "nb_ratio_c0.25",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "nb_ratio_c1",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "nb_ratio_c4",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "mlp_matched_linear",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "mlp32",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "mlp64",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "mlp32_seed20261208",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "mlp32_seed20261209",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "subword_avg_matched_linear",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "subword_avg32",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "subword_avg32_seed20261208",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "subword_avg32_seed20261209",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "nb_ratio_c8",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "nb_ratio_c16",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "nb_ratio_c32",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "name": "cnn",
+      "external_csv_unicode_multiline_order_empty_text": "passed",
+      "empty_csv": "passed"
+    },
+    {
+      "script": "eval_refined.py",
+      "alias_and_predictions": "passed"
+    },
+    {
+      "script": "eval_enriched.py",
+      "alias_and_predictions": "passed"
+    },
+    {
+      "script": "eval_neural.py",
+      "alias_and_predictions": "passed"
+    },
+    {
+      "script": "eval_subword.py",
+      "alias_and_predictions": "passed"
+    },
+    {
+      "script": "eval_cnn.py",
+      "alias_and_predictions": "passed"
+    },
+    {
+      "script": "eval_escalated.py",
+      "alias_and_predictions": "passed"
+    },
+    {
+      "script": "eval_compact_char34.py",
+      "alias_and_predictions": "passed"
+    }
+  ],
+  "models": [
+    {
+      "name": "word_lr",
+      "accuracy": 0.8144,
+      "model_size_mib": 4.23980712890625,
+      "runs": [
+        {
+          "wall_seconds": 5.546796899987385,
+          "sampled_peak_rss_mib": 171.859375,
+          "round": 1
+        },
+        {
+          "wall_seconds": 4.150689499918371,
+          "sampled_peak_rss_mib": 171.2265625,
+          "round": 2
+        },
+        {
+          "wall_seconds": 3.9178901000414044,
+          "sampled_peak_rss_mib": 172.2734375,
+          "round": 3
+        }
+      ],
+      "median_wall_seconds": 4.150689499918371,
+      "max_sampled_peak_rss_mib": 172.2734375
+    },
+    {
+      "name": "word_char_lr",
+      "accuracy": 0.8309333333333333,
+      "model_size_mib": 8.573440551757812,
+      "runs": [
+        {
+          "wall_seconds": 9.150373400188982,
+          "sampled_peak_rss_mib": 231.71875,
+          "round": 1
+        },
+        {
+          "wall_seconds": 8.743143999949098,
+          "sampled_peak_rss_mib": 231.28515625,
+          "round": 2
+        },
+        {
+          "wall_seconds": 9.13876420003362,
+          "sampled_peak_rss_mib": 233.375,
+          "round": 3
+        }
+      ],
+      "median_wall_seconds": 9.13876420003362,
+      "max_sampled_peak_rss_mib": 233.375
+    },
+    {
+      "name": "compact_char34",
+      "accuracy": 0.8269333333333333,
+      "model_size_mib": 4.0941925048828125,
+      "runs": [
+        {
+          "wall_seconds": 6.739961199928075,
+          "sampled_peak_rss_mib": 172.40625,
+          "round": 1
+        },
+        {
+          "wall_seconds": 7.747349000070244,
+          "sampled_peak_rss_mib": 171.64453125,
+          "round": 2
+        },
+        {
+          "wall_seconds": 8.83051920006983,
+          "sampled_peak_rss_mib": 172.125,
+          "round": 3
+        }
+      ],
+      "median_wall_seconds": 7.747349000070244,
+      "max_sampled_peak_rss_mib": 172.40625
+    },
+    {
+      "name": "enriched_statistics",
+      "accuracy": 0.8306666666666667,
+      "model_size_mib": 4.835616111755371,
+      "runs": [
+        {
+          "wall_seconds": 10.040575799997896,
+          "sampled_peak_rss_mib": 179.5234375,
+          "round": 1
+        },
+        {
+          "wall_seconds": 9.490404000040144,
+          "sampled_peak_rss_mib": 177.66015625,
+          "round": 2
+        },
+        {
+          "wall_seconds": 8.556867799954489,
+          "sampled_peak_rss_mib": 178.1875,
+          "round": 3
+        }
+      ],
+      "median_wall_seconds": 9.490404000040144,
+      "max_sampled_peak_rss_mib": 179.5234375
+    },
+    {
+      "name": "mlp32",
+      "accuracy": 0.8288,
+      "model_size_mib": 7.656781196594238,
+      "runs": [
+        {
+          "wall_seconds": 8.893158900085837,
+          "sampled_peak_rss_mib": 143.62109375,
+          "round": 1
+        },
+        {
+          "wall_seconds": 6.791783599881455,
+          "sampled_peak_rss_mib": 142.32421875,
+          "round": 2
+        },
+        {
+          "wall_seconds": 5.9732399000786245,
+          "sampled_peak_rss_mib": 143.29296875,
+          "round": 3
+        }
+      ],
+      "median_wall_seconds": 6.791783599881455,
+      "max_sampled_peak_rss_mib": 143.62109375
+    },
+    {
+      "name": "mlp64",
+      "accuracy": 0.8261333333333334,
+      "model_size_mib": 13.760478019714355,
+      "runs": [
+        {
+          "wall_seconds": 7.056102299829945,
+          "sampled_peak_rss_mib": 147.99609375,
+          "round": 1
+        },
+        {
+          "wall_seconds": 6.171438300050795,
+          "sampled_peak_rss_mib": 148.7421875,
+          "round": 2
+        },
+        {
+          "wall_seconds": 6.12477339990437,
+          "sampled_peak_rss_mib": 148.3515625,
+          "round": 3
+        }
+      ],
+      "median_wall_seconds": 6.171438300050795,
+      "max_sampled_peak_rss_mib": 148.7421875
+    },
+    {
+      "name": "subword_avg32",
+      "accuracy": 0.7656,
+      "model_size_mib": 1.7714290618896484,
+      "runs": [
+        {
+          "wall_seconds": 5.931691699894145,
+          "sampled_peak_rss_mib": 126.1796875,
+          "round": 1
+        },
+        {
+          "wall_seconds": 6.382809599861503,
+          "sampled_peak_rss_mib": 124.9609375,
+          "round": 2
+        },
+        {
+          "wall_seconds": 5.777432400034741,
+          "sampled_peak_rss_mib": 124.48828125,
+          "round": 3
+        }
+      ],
+      "median_wall_seconds": 5.931691699894145,
+      "max_sampled_peak_rss_mib": 126.1796875
+    },
+    {
+      "name": "cnn",
+      "accuracy": 0.7912,
+      "model_size_mib": 1.7947721481323242,
+      "runs": [
+        {
+          "wall_seconds": 6.516982800094411,
+          "sampled_peak_rss_mib": 78.0078125,
+          "round": 1
+        },
+        {
+          "wall_seconds": 5.512692000018433,
+          "sampled_peak_rss_mib": 78.15625,
+          "round": 2
+        },
+        {
+          "wall_seconds": 5.695846199989319,
+          "sampled_peak_rss_mib": 77.0234375,
+          "round": 3
+        }
+      ],
+      "median_wall_seconds": 5.695846199989319,
+      "max_sampled_peak_rss_mib": 78.15625
+    },
+    {
+      "name": "nb_ratio_c16",
+      "accuracy": 0.8322666666666667,
+      "model_size_mib": 5.3115997314453125,
+      "runs": [
+        {
+          "wall_seconds": 9.667759699979797,
+          "sampled_peak_rss_mib": 178.75390625,
+          "round": 1
+        },
+        {
+          "wall_seconds": 8.439336000010371,
+          "sampled_peak_rss_mib": 178.44921875,
+          "round": 2
+        },
+        {
+          "wall_seconds": 8.064218200044706,
+          "sampled_peak_rss_mib": 178.375,
+          "round": 3
+        }
+      ],
+      "median_wall_seconds": 8.439336000010371,
+      "max_sampled_peak_rss_mib": 178.75390625
+    },
+    {
+      "name": "mlp_matched_linear",
+      "accuracy": 0.824,
+      "model_size_mib": 1.9283905029296875,
+      "runs": [
+        {
+          "wall_seconds": 6.316782099893317,
+          "sampled_peak_rss_mib": 141.69921875,
+          "round": 1
+        },
+        {
+          "wall_seconds": 6.209757800213993,
+          "sampled_peak_rss_mib": 142.90234375,
+          "round": 2
+        },
+        {
+          "wall_seconds": 5.87674540001899,
+          "sampled_peak_rss_mib": 142.34375,
+          "round": 3
+        }
+      ],
+      "median_wall_seconds": 6.209757800213993,
+      "max_sampled_peak_rss_mib": 142.90234375,
+      "order_note": "Additional matched-feature control measured immediately after the interleaved runs, three fresh processes on the identical workload."
+    }
+  ],
+  "cnn_runtime_torch_import": false
+}
