@@ -10,7 +10,149 @@ It has the same columns as `data/sample.csv`, and texts can span several lines. 
 
 The participant guide is at <https://docs.greenaihack.org>.
 
-## Classical baseline experiments
+## Validation protocol 2.1: use this for model selection
+
+**The earlier development scores are exploratory, not unbiased test estimates.**
+Repeated development-set tuning can select noise. A stronger duplicate audit also
+found surface-similar prompts crossing the old partitions. Historical reports and
+artifacts are retained for reproducibility; they are not retroactively certified
+by the new protocol. The new primary internal evaluation is nested grouped CV.
+
+Reproduce the audit and validation:
+
+```bash
+uv sync --locked
+uv run --locked python audit_data.py
+uv run --locked python train_nested_cv.py
+uv run --locked python verify_cv_model.py
+uv run --locked python -m unittest -v test_data_protocol
+```
+
+The audit estimates languages with Lingua, restricted to the six challenge
+languages. Low-confidence and very short inputs remain `uncertain`; substantial
+sentence/line chunks with conflicting confident language estimates are marked
+`mixed`. These are **estimated metadata, not human language annotations**. The
+detector can still misidentify mixed or unsupported languages. It is not a safety
+classifier, supplies no safety labels/features, and is never imported at inference.
+
+Estimated full-data counts are English 18,260; Spanish 1,013; French 984;
+German 983; Dutch 974; Italian 964; uncertain 1,762; mixed 60. English dominates
+the overall metric. CV therefore stratifies by **language estimate x safety
+label**, keeping duplicate groups intact. Performance is reported overall,
+per estimated language with support, and as an equal-weight average of the six
+language accuracies. The macro average is a diagnostic, not the challenge score.
+Rare language/label cells with fewer than three groups use the largest same-label
+stratum for fold balancing only; their real tags and rows remain in evaluation.
+
+Duplicate grouping combines the earlier word-trigram MinHash/Jaccard check with
+character 5-gram similarity, punctuation/format-normalized matches and numerical
+templates. Aggressive normalization is used **only for grouping**, never as an
+automatic alteration of model inputs. The audit finds 24,760 groups, including
+270 character-near-duplicate pairs. There are no conflicting labels for exactly
+identical raw text; six broader similarity groups contain both labels, which can
+reflect meaningful edits. Their labels are preserved and their members stay together.
+Approximate surface matching does not certify absence of semantic paraphrases or
+translations. Numerical templates can conservatively group distinct intents.
+
+The stronger audit finds 17 groups crossing old train/development and 30 crossing
+old train/holdout. The new eligible training pool excludes 71 overlapping training
+rows, leaving **17,430 rows**. No rows are moved into evaluation. Of the original
+3,749 held-out rows, **36 were historically overlapping** and are not pristine
+evaluation evidence under this audit. The remaining **3,713-row surface-disjoint
+strict subset remains unscored**. All original rows remain in the raw dataset and
+original manifest; excluded evaluation rows are never silently replaced or pooled
+into training. See `reports/data_audit.json` for counts and distributions.
+
+Cleaning is deliberately conservative: canonical Unicode NFC and line endings
+only, with raw-vs-clean ablations when text changes. Exactly one input changes
+under that policy. Nine inputs have Unicode format characters and three have
+other control characters; they are flagged, not automatically stripped. There
+are no empty prompts, replacement characters, NULs, duplicate IDs or inconsistent
+`label_str` values. Accents, negation, punctuation, casing, code/indentation and
+labels are retained. No translation, stemming, stop-word removal, synthetic
+examples or minority-language deletion is performed. The source CSV is unchanged.
+
+`reports/validation_protocol.json` freezes the candidate grid, seeds, fold counts
+and selection rule before outer evaluation. Protocol 2.1 corrected a rare-stratum
+preflight warning; superseded preflight files are marked aborted and are not part
+of the reported evaluation. The evaluation is:
+
+1. Split the eligible pool into **three outer folds** by estimated language/label,
+   with all members of each duplicate group in one fold.
+2. In each outer training pool, run **three inner folds** over a small, fixed grid
+   of word-only, compact combined, full combined and NB-reweighted logistic models.
+   TF-IDF vocabulary/IDF and supervised NB ratios are fitted anew on each inner-fit
+   subset. No global fitted vectorizer or legacy artifact is reused.
+3. Apply a predeclared one-standard-error simplicity heuristic: among candidates
+   close to the highest inner mean accuracy, prefer fewer features, no NB scaling,
+   then stronger regularization. This heuristic does not provide an exact standard
+   error or a confidence guarantee because CV folds are correlated.
+4. Refit the selected configuration on the outer training pool and evaluate its
+   outer validation fold once. Aggregate these out-of-fold predictions to estimate
+   the **selection procedure**. Separately report fixed classical controls, refitted
+   on the same outer training pools. The maximum tuning score is not a test score.
+5. After outer evaluation, run inner CV on all eligible training rows to choose a
+   deployment configuration, then fit `models/cv_selected.joblib`. Its tuning score
+   is labelled separately; it is not substituted for the outer estimate.
+
+Out-of-fold results and language slices are in `reports/nested_cv_results.json`.
+Group bootstrap intervals reflect clustered out-of-fold sample variability, not
+all uncertainty from training, split choice or prior research. Earlier exploration
+informed the candidate grid, so this remains retrospective internal validation.
+Do not repeatedly invent new candidates from outer-fold results and call their
+maximum unbiased. Final independent evaluation remains necessary, with the
+semantic-duplicate limitation explicitly retained.
+
+The new server entry point is `eval_cv_selected.py`, with
+`models/cv_selected.joblib`. Include `data_protocol.py`, `safety_features.py`,
+`my_eval.py`, the entry point, `pyproject.toml` and `uv.lock` with the code. Language
+detection is audit-only. All fitted transforms are bundled for offline inference.
+
+Completed protocol 2.1 results: the nested selection procedure reaches **82.32%
+out-of-fold accuracy** (outer-fold sample SD 0.75 percentage points; descriptive
+group-bootstrap interval 81.75-82.87%). Fixed word LR, original combined LR and
+NB-at-C16 controls score 80.82%, 82.35% and 82.59%, respectively. These controls
+are comparisons, not permission to choose the largest outer score as an unbiased
+winner. Final training-only CV selects **medium combined LR at C=2**, with 50,000
+word and 75,000 character-feature caps and NFC/line-ending canonicalization.
+It is refitted on all 17,430 eligible rows. Its independent final accuracy is
+not measured yet; outer scores describe the selection procedure.
+
+The nested procedure's estimated-language accuracies are English 85.31%,
+German 68.20%, Spanish 70.34%, French 71.20%, Italian 70.15% and Dutch 67.26%.
+The equal-weight six-language average is **72.08%**, exposing a weakness hidden
+by the English-heavy overall metric. Uncertain/mixed rows remain included in
+overall accuracy and are reported separately. New CV results are not a controlled
+estimate of how much the old score was inflated: training-set size, grouping and
+selection protocol also differ. Avoid claiming such a causal difference.
+
+`reports/cv_model_verification.json` confirms group separation, one OOF prediction
+per eligible row, reproduced scores, source/model hashes and offline CSV/JSON
+contracts. Three fresh-process CPU runs on 11,500 distinct prompts have median
+runtime **8.27 seconds** and peak process-tree RAM about **180 MiB**. These are
+local resource measurements, not official GWP. All 17 tests pass, including
+validation-vocabulary/label isolation and rare-stratum behavior.
+
+This protocol follows the model-selection-bias concerns in
+[Cawley and Talbot (2010)](https://jmlr.org/papers/v11/cawley10a.html), the separate
+inner/outer evaluation structure illustrated in
+[scikit-learn's nested-CV example](https://scikit-learn.org/stable/auto_examples/model_selection/plot_nested_cross_validation_iris.html),
+and the contamination motivation of
+[Lee et al. (2022)](https://aclanthology.org/2022.acl-long.577/).
+These papers motivate safeguards; they do not prove this dataset is contamination-free.
+
+An LSTM remains a separate escalation option in
+`reports/recurrent_escalation_option.json`: one compact bidirectional encoder,
+padding-masked pooling and a binary classification head, evaluated with the same
+inner/outer separation. Classification research such as
+[Zhou et al. (2016)](https://aclanthology.org/C16-1329/) motivates this baseline.
+An autoregressive decoder is not required for one output bit; the translation
+results of [Sutskever et al. (2014)](https://arxiv.org/abs/1409.3215) do not establish
+superiority here. No LSTM result is claimed, and LSTMs are not labelled current
+state of the art. Any future recurrent/pretrained model must demonstrate an
+accuracy/impact benefit rather than merely greater complexity.
+
+## Classical baseline experiments (historical exploratory workflow)
 
 Install the exact dependencies and reproduce the comparison from the repository root:
 

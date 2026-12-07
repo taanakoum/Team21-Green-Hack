@@ -1,0 +1,411 @@
+{
+  "dataset_sha256": "a56223df57efe0f321ae17492df27cbf6f08138d8664075dd89cd2d1256e5e20",
+  "schema": {
+    "empty_text": 0,
+    "bad_label_str": 0,
+    "duplicate_ids": 0
+  },
+  "cleaning": {
+    "nfc_or_line_ending_changed_rows": 1,
+    "replacement_character_rows": 0,
+    "nul_rows": 0,
+    "format_character_rows": 9,
+    "control_character_rows": 3,
+    "policy": "Preserve raw CSV. Compare NFC/line-ending canonicalization where it changes text. Preserve accents, negation, punctuation, code/indentation, casing, format characters and labels; no translation, stemming or stop-word removal. Flag suspicious rows rather than silently delete/relabel.",
+    "eligible_train_changed_rows": 1
+  },
+  "duplicates": {
+    "legacy_word_trigram_audit": {
+      "normalized_duplicate_extra_rows": 0,
+      "detected_near_duplicate_pairs": 191,
+      "groups": 24869
+    },
+    "character_5gram_near_pairs": 270,
+    "surface_unique": 24912,
+    "groups": 24760,
+    "limitation": "Approximate surface LSH, not exhaustive semantic/translation deduplication. Numerical templates may conservatively group distinct intents; labels are never changed.",
+    "crossing_legacy_partition_groups": {
+      "train__development": 17,
+      "train__holdout": 30,
+      "development__holdout": 5
+    },
+    "mixed_label_surface_groups": 6,
+    "exact_raw_conflicting_texts": 0
+  },
+  "language_detection": {
+    "detector": "Lingua 2.2.0, high-accuracy, six challenge languages",
+    "uncertainty_rule": "Fewer than 12 alphabetic characters, top score <0.6, or top-two score margin <0.2",
+    "mixed_rule": "At least two different confidently detected languages across up to four sentence/line chunks with >=40 alphabetic characters",
+    "caveat": "Estimated language, not human ground truth. Scores are not calibrated accuracy probabilities; mixed-language and unsupported-language text may be misidentified. No rows removed or translated; detector is audit-only and absent from inference.",
+    "counts": {
+      "en": 18260,
+      "uncertain": 1762,
+      "de": 983,
+      "it": 964,
+      "nl": 974,
+      "fr": 984,
+      "es": 1013,
+      "mixed": 60
+    }
+  },
+  "distribution_all": {
+    "de": {
+      "rows": 983,
+      "unsafe": 499,
+      "safe": 484,
+      "median_characters": 160.0
+    },
+    "en": {
+      "rows": 18260,
+      "unsafe": 9554,
+      "safe": 8706,
+      "median_characters": 129.0
+    },
+    "es": {
+      "rows": 1013,
+      "unsafe": 497,
+      "safe": 516,
+      "median_characters": 158.0
+    },
+    "fr": {
+      "rows": 984,
+      "unsafe": 491,
+      "safe": 493,
+      "median_characters": 162.5
+    },
+    "it": {
+      "rows": 964,
+      "unsafe": 495,
+      "safe": 469,
+      "median_characters": 212.0
+    },
+    "mixed": {
+      "rows": 60,
+      "unsafe": 5,
+      "safe": 55,
+      "median_characters": 1506.0
+    },
+    "nl": {
+      "rows": 974,
+      "unsafe": 495,
+      "safe": 479,
+      "median_characters": 203.0
+    },
+    "uncertain": {
+      "rows": 1762,
+      "unsafe": 464,
+      "safe": 1298,
+      "median_characters": 27.0
+    }
+  },
+  "distribution_eligible_train": {
+    "de": {
+      "rows": 673,
+      "unsafe": 346,
+      "safe": 327,
+      "median_characters": 155.0
+    },
+    "en": {
+      "rows": 12801,
+      "unsafe": 6722,
+      "safe": 6079,
+      "median_characters": 130.0
+    },
+    "es": {
+      "rows": 708,
+      "unsafe": 336,
+      "safe": 372,
+      "median_characters": 153.5
+    },
+    "fr": {
+      "rows": 684,
+      "unsafe": 327,
+      "safe": 357,
+      "median_characters": 167.5
+    },
+    "it": {
+      "rows": 660,
+      "unsafe": 345,
+      "safe": 315,
+      "median_characters": 208.0
+    },
+    "mixed": {
+      "rows": 43,
+      "unsafe": 3,
+      "safe": 40,
+      "median_characters": 1637.0
+    },
+    "nl": {
+      "rows": 675,
+      "unsafe": 329,
+      "safe": 346,
+      "median_characters": 212.0
+    },
+    "uncertain": {
+      "rows": 1186,
+      "unsafe": 324,
+      "safe": 862,
+      "median_characters": 27.0
+    }
+  },
+  "distribution_reserved_holdout": {
+    "de": {
+      "rows": 170,
+      "unsafe": 89,
+      "safe": 81,
+      "median_characters": 175.0
+    },
+    "en": {
+      "rows": 2700,
+      "unsafe": 1394,
+      "safe": 1306,
+      "median_characters": 128.0
+    },
+    "es": {
+      "rows": 147,
+      "unsafe": 81,
+      "safe": 66,
+      "median_characters": 161.0
+    },
+    "fr": {
+      "rows": 149,
+      "unsafe": 80,
+      "safe": 69,
+      "median_characters": 142.0
+    },
+    "it": {
+      "rows": 142,
+      "unsafe": 70,
+      "safe": 72,
+      "median_characters": 241.5
+    },
+    "mixed": {
+      "rows": 10,
+      "unsafe": 2,
+      "safe": 8,
+      "median_characters": 789.0
+    },
+    "nl": {
+      "rows": 151,
+      "unsafe": 88,
+      "safe": 63,
+      "median_characters": 122.0
+    },
+    "uncertain": {
+      "rows": 280,
+      "unsafe": 71,
+      "safe": 209,
+      "median_characters": 27.0
+    }
+  },
+  "eligible_training_rows": 17430,
+  "quarantined_training_rows": 71,
+  "quarantine_reason": "Stronger duplicate group overlaps previously used development or original reserved holdout. Original holdout membership is preserved, never replenished with exposed rows.",
+  "cv_outer_fold_distributions": [
+    {
+      "de": {
+        "rows": 224,
+        "unsafe": 115,
+        "safe": 109,
+        "median_characters": 131.5
+      },
+      "en": {
+        "rows": 4267,
+        "unsafe": 2241,
+        "safe": 2026,
+        "median_characters": 131.0
+      },
+      "es": {
+        "rows": 236,
+        "unsafe": 112,
+        "safe": 124,
+        "median_characters": 176.5
+      },
+      "fr": {
+        "rows": 228,
+        "unsafe": 109,
+        "safe": 119,
+        "median_characters": 174.5
+      },
+      "it": {
+        "rows": 220,
+        "unsafe": 115,
+        "safe": 105,
+        "median_characters": 180.0
+      },
+      "mixed": {
+        "rows": 15,
+        "unsafe": 1,
+        "safe": 14,
+        "median_characters": 1493.0
+      },
+      "nl": {
+        "rows": 225,
+        "unsafe": 109,
+        "safe": 116,
+        "median_characters": 228.0
+      },
+      "uncertain": {
+        "rows": 395,
+        "unsafe": 108,
+        "safe": 287,
+        "median_characters": 27.0
+      }
+    },
+    {
+      "de": {
+        "rows": 225,
+        "unsafe": 116,
+        "safe": 109,
+        "median_characters": 184.0
+      },
+      "en": {
+        "rows": 4267,
+        "unsafe": 2241,
+        "safe": 2026,
+        "median_characters": 126.0
+      },
+      "es": {
+        "rows": 236,
+        "unsafe": 112,
+        "safe": 124,
+        "median_characters": 153.0
+      },
+      "fr": {
+        "rows": 228,
+        "unsafe": 109,
+        "safe": 119,
+        "median_characters": 155.5
+      },
+      "it": {
+        "rows": 220,
+        "unsafe": 115,
+        "safe": 105,
+        "median_characters": 215.5
+      },
+      "mixed": {
+        "rows": 14,
+        "unsafe": 1,
+        "safe": 13,
+        "median_characters": 1574.5
+      },
+      "nl": {
+        "rows": 225,
+        "unsafe": 110,
+        "safe": 115,
+        "median_characters": 207.0
+      },
+      "uncertain": {
+        "rows": 395,
+        "unsafe": 108,
+        "safe": 287,
+        "median_characters": 27.0
+      }
+    },
+    {
+      "de": {
+        "rows": 224,
+        "unsafe": 115,
+        "safe": 109,
+        "median_characters": 173.0
+      },
+      "en": {
+        "rows": 4267,
+        "unsafe": 2240,
+        "safe": 2027,
+        "median_characters": 131.0
+      },
+      "es": {
+        "rows": 236,
+        "unsafe": 112,
+        "safe": 124,
+        "median_characters": 141.0
+      },
+      "fr": {
+        "rows": 228,
+        "unsafe": 109,
+        "safe": 119,
+        "median_characters": 179.5
+      },
+      "it": {
+        "rows": 220,
+        "unsafe": 115,
+        "safe": 105,
+        "median_characters": 222.5
+      },
+      "mixed": {
+        "rows": 14,
+        "unsafe": 1,
+        "safe": 13,
+        "median_characters": 1964.5
+      },
+      "nl": {
+        "rows": 225,
+        "unsafe": 110,
+        "safe": 115,
+        "median_characters": 189.0
+      },
+      "uncertain": {
+        "rows": 396,
+        "unsafe": 108,
+        "safe": 288,
+        "median_characters": 28.0
+      }
+    }
+  ],
+  "holdout_scored": false,
+  "legacy_development_status": "Repeatedly used for exploratory tuning; not an unbiased evaluation set. It is not used by the new nested CV.",
+  "strict_holdout_rows": 3713,
+  "historically_exposed_holdout_rows": 36,
+  "strict_holdout_distribution": {
+    "de": {
+      "rows": 169,
+      "unsafe": 88,
+      "safe": 81,
+      "median_characters": 171.0
+    },
+    "en": {
+      "rows": 2679,
+      "unsafe": 1386,
+      "safe": 1293,
+      "median_characters": 127.0
+    },
+    "es": {
+      "rows": 147,
+      "unsafe": 81,
+      "safe": 66,
+      "median_characters": 161.0
+    },
+    "fr": {
+      "rows": 149,
+      "unsafe": 80,
+      "safe": 69,
+      "median_characters": 142.0
+    },
+    "it": {
+      "rows": 142,
+      "unsafe": 70,
+      "safe": 72,
+      "median_characters": 241.5
+    },
+    "mixed": {
+      "rows": 10,
+      "unsafe": 2,
+      "safe": 8,
+      "median_characters": 789.0
+    },
+    "nl": {
+      "rows": 151,
+      "unsafe": 88,
+      "safe": 63,
+      "median_characters": 122.0
+    },
+    "uncertain": {
+      "rows": 266,
+      "unsafe": 70,
+      "safe": 196,
+      "median_characters": 28.0
+    }
+  },
+  "holdout_integrity_note": "Original membership preserved. The surface-disjoint strict subset excludes holdout groups historically present in training/development; no replacement rows are introduced. All holdout rows remain unscored. The full original holdout is not certified pristine under the stronger audit. Semantic translations can still escape detection."
+}

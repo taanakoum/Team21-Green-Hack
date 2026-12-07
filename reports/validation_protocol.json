@@ -1,0 +1,120 @@
+{
+  "version": "2.1",
+  "dataset_sha256": "a56223df57efe0f321ae17492df27cbf6f08138d8664075dd89cd2d1256e5e20",
+  "seed": 20261207,
+  "outer_folds": 3,
+  "inner_folds": 3,
+  "stratification": "Estimated language x safety label, duplicate groups kept intact",
+  "candidate_grid": [
+    {
+      "name": "word_lr_c2_nfc",
+      "family": "word",
+      "C": 2,
+      "nb": false,
+      "clean": true
+    },
+    {
+      "name": "word_lr_c8_nfc",
+      "family": "word",
+      "C": 8,
+      "nb": false,
+      "clean": true
+    },
+    {
+      "name": "small_lr_c2_nfc",
+      "family": "small",
+      "C": 2,
+      "nb": false,
+      "clean": true
+    },
+    {
+      "name": "small_lr_c8_nfc",
+      "family": "small",
+      "C": 8,
+      "nb": false,
+      "clean": true
+    },
+    {
+      "name": "small_lr_c16_nfc",
+      "family": "small",
+      "C": 16,
+      "nb": false,
+      "clean": true
+    },
+    {
+      "name": "medium_lr_c2_nfc",
+      "family": "medium",
+      "C": 2,
+      "nb": false,
+      "clean": true
+    },
+    {
+      "name": "medium_lr_c8_nfc",
+      "family": "medium",
+      "C": 8,
+      "nb": false,
+      "clean": true
+    },
+    {
+      "name": "medium_lr_c16_nfc",
+      "family": "medium",
+      "C": 16,
+      "nb": false,
+      "clean": true
+    },
+    {
+      "name": "medium_nb_c4_nfc",
+      "family": "medium",
+      "C": 4,
+      "nb": true,
+      "clean": true
+    },
+    {
+      "name": "medium_nb_c8_nfc",
+      "family": "medium",
+      "C": 8,
+      "nb": true,
+      "clean": true
+    },
+    {
+      "name": "medium_nb_c16_nfc",
+      "family": "medium",
+      "C": 16,
+      "nb": true,
+      "clean": true
+    },
+    {
+      "name": "full_lr_c8_nfc",
+      "family": "full",
+      "C": 8,
+      "nb": false,
+      "clean": true
+    },
+    {
+      "name": "medium_lr_c8_raw",
+      "family": "medium",
+      "C": 8,
+      "nb": false,
+      "clean": false
+    },
+    {
+      "name": "medium_nb_c16_raw",
+      "family": "medium",
+      "C": 16,
+      "nb": true,
+      "clean": false
+    }
+  ],
+  "selection_rule": "Prefer fewer features, no NB weighting, then stronger regularization among candidates within one inner-CV standard error of the highest mean accuracy",
+  "development_used": false,
+  "holdout_used": false,
+  "caveats": [
+    "Outer CV estimates the predeclared selection procedure, not the maximum inner tuning score",
+    "Prior exploratory work informed the candidate grid; this is retrospective internal validation, not a pristine external test",
+    "Language labels and near-duplicate detection are approximate; semantic translations/paraphrases can escape surface grouping",
+    "Do not repeatedly adjust this grid using outer-fold results",
+    "Final holdout remains the independent evaluation, provided the strengthened text-group audit has no unhandled boundary contamination"
+  ],
+  "rare_strata_policy": "Cells with fewer than three groups use the largest same-label stratum for balancing only; actual language tags and all rows are retained for reporting.",
+  "protocol_sha256": "d2aa6aa6f7c47a6ec53436fbc44f2c3fcc0e8c14b93e9c5fe36963cf3ae813fa"
+}

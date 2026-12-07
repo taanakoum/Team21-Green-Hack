@@ -1,0 +1,35 @@
+{
+  "protocol_sha256": "d2aa6aa6f7c47a6ec53436fbc44f2c3fcc0e8c14b93e9c5fe36963cf3ae813fa",
+  "dataset_sha256": "a56223df57efe0f321ae17492df27cbf6f08138d8664075dd89cd2d1256e5e20",
+  "group_disjoint_cv_and_protected_partitions": true,
+  "out_of_fold_coverage_and_metrics_verified": true,
+  "external_multiline_unicode_order_empty_text_and_empty_csv": "passed",
+  "runtime_imports_torch_or_lingua": false,
+  "model_path": "models/cv_selected.joblib",
+  "model_sha256": "4008bcd45dd1671e9ee65779c41d31058c51e2c96627bdfd9338419ab3d0cd03",
+  "model_size_mib": 4.834425926208496,
+  "benchmark_rows": 11500,
+  "benchmark_note": "Distinct class-balanced eligible training rows, performance only. Fresh process per run; local CPU time/RAM, not measured GWP or official ranking.",
+  "runs": [
+    {
+      "wall_seconds": 8.274257899960503,
+      "sampled_peak_rss_mib": 178.328125
+    },
+    {
+      "wall_seconds": 8.071444100001827,
+      "sampled_peak_rss_mib": 179.89453125
+    },
+    {
+      "wall_seconds": 8.275199200026691,
+      "sampled_peak_rss_mib": 179.3359375
+    }
+  ],
+  "median_wall_seconds": 8.274257899960503,
+  "peak_rss_mib": 179.89453125,
+  "training_source_sha256": {
+    "train_nested_cv.py": "305dfab46f8518c6cb53d85c67a40c13066a8823515f5faacd40969555b0c94b",
+    "data_protocol.py": "2d034defceb5f2625f805b5308c4da85c2c7c8c93e7f35adf3d26f92b0e2d06d",
+    "audit_data.py": "8e89a3766ba5d3c402fadd03a5fdda6fda024080d4e75c1c28aeda5d7bf087e4",
+    "safety_features.py": "54c34c2abe06f8f3ceb85c3636acdf35561e36a3eef00e0309fcc525f3dc283b"
+  }
+}

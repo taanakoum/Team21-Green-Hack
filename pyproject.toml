@@ -24,5 +24,7 @@ explicit = true
 
 [dependency-groups]
 dev = [
+    "codecarbon>=3.3.3",
+    "lingua-language-detector>=2.2.0",
     "torch>=2.15.0",
 ]

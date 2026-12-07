@@ -748,5 +748,15 @@
       "b_only_correct": 145,
       "disagreements": 237
     }
-  ]
+  ],
+  "validation_notice_v2_1": {
+    "status": "historical_exploratory_not_independent_test_evidence",
+    "reason": "Repeated development tuning and additional surface-duplicate crossings detected by protocol 2.1. Original metrics are retained unchanged, not retroactively certified.",
+    "stronger_audit": "reports/data_audit.json",
+    "current_internal_evaluation": "reports/nested_cv_results.json",
+    "training_rows_quarantined": 71,
+    "historically_exposed_local_holdout_rows": 36,
+    "strict_surface_disjoint_holdout_rows_unscored": 3713,
+    "limitation": "Surface checks do not prove absence of semantic paraphrases or translations."
+  }
 }
