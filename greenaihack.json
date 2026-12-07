@@ -1,0 +1,14 @@
+{
+  "schema_version": 1,
+  "api_url": "https://api.greenaihack.org",
+  "event_id": "centralesupelec-2026",
+  "team_id": "fa89d5d6-b6fe-463e-86cd-aab3dd2c54ad",
+  "team_name": "EcoWarriors",
+  "team_slug": "ecowarriors",
+  "submission_remote": "greenaihack",
+  "dvc_remote": "greenaihack",
+  "defaults": {
+    "script": "my_eval.py",
+    "models": []
+  }
+}

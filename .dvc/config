@@ -1,0 +1,8 @@
+
+[remote "greenaihack"]
+    url = s3://ecowarriors-fa89d5d6-b6fe-463e-86cd-aab3dd2c54ad/models
+    endpointurl = https://s3.fr-par.scw.cloud
+    region = fr-par
+
+[core]
+    remote = greenaihack
