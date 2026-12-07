@@ -6,13 +6,15 @@ Training is not scored: run it on a free GPU (Colab/Kaggle T4, see train_colab.i
     python train.py --base FacebookAI/xlm-roberta-base --lr 3e-5
     python train.py --base FacebookAI/xlm-roberta-large --lr 1.5e-5 --batch 16 --epochs 3
     python train.py --validate-only       # skip the final refit (quick experiments)
+    python train.py --out models/xlmr_base  # each experiment in its own folder
 
 Allowed bases are general pretrained encoders (paraphrase / masked-LM pretraining),
 never safety, moderation or toxicity classifiers. BERT- and RoBERTa-style models
 with a SentencePiece (Unigram) tokenizer are supported.
 
-Output: models/safety_model/ (fp16 model.safetensors, config.json with inference
-settings, pruned tokenizer.json, optional blend.joblib) and reports/training_report.json.
+Output: --out folder, default models/safety_model/ (fp16 model.safetensors, config.json
+with inference settings, pruned tokenizer.json, optional blend.joblib) and
+reports/training_report_<folder name>.json.
 The validation split (with labels) goes to artifacts/val.csv for measure.py.
 """
 
@@ -32,8 +34,6 @@ from torch.nn import functional as F
 
 from encoder import architecture, load_pretrained, pad, save, tokenize
 
-OUTPUT = Path("models/safety_model")
-REPORT = Path("reports/training_report.json")
 KEEP_FREQUENT = 12000  # most frequent base pieces kept for words unseen in training
 BLEND_WEIGHTS = [round(0.05 * i, 2) for i in range(9)]  # 0.00 .. 0.40
 MIN_BLEND_GAIN = 0.005  # the blend costs ~1-4 s (sklearn import): keep it only for >= 0.5 points
@@ -44,6 +44,7 @@ def parse_args():
     p.add_argument("--base", default="sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2",
                    help="Hugging Face repo id, or a local folder with config.json, tokenizer.json, model.safetensors")
     p.add_argument("--data", default="data/train.csv")
+    p.add_argument("--out", default="models/safety_model", help="output folder (my_eval.py reads models/safety_model)")
     p.add_argument("--epochs", type=int, default=4, help="planned epochs; the best one on validation is kept")
     p.add_argument("--lr", type=float, default=5e-5, help="encoder learning rate (top layer)")
     p.add_argument("--head-lr", type=float, default=1e-3)
@@ -134,8 +135,12 @@ def prune_tokenizer(base_folder, texts):
     from tokenizers import Tokenizer
 
     source = json.loads((base_folder / "tokenizer.json").read_text(encoding="utf-8"))
-    if source["model"]["type"] != "Unigram":
+    model = source["model"]
+    # Older files (e.g. xlm-roberta-base/large) omit "type": a Unigram model is a list of [piece, score].
+    unigram = model.get("type", "Unigram") == "Unigram" and isinstance(model.get("vocab"), list)
+    if not unigram:
         raise ValueError("only SentencePiece (Unigram) tokenizers are supported")
+    model["type"] = "Unigram"
     source["truncation"] = source["padding"] = None
     full = Tokenizer.from_str(json.dumps(source))
     vocabulary = source["model"]["vocab"]
@@ -258,9 +263,9 @@ def train(args, base_folder, sequences, labels, fit, valid, keep, ids, tokenizer
             print(f"[{tag}] validation {json.dumps(record)}", flush=True)
             if best is None or record["accuracy"] > best["accuracy"]:
                 best = dict(record, logits=logits)
-                save(OUTPUT, model, config, tokenizer_json)
+                save(args.out, model, config, tokenizer_json)
         else:
-            save(OUTPUT, model, config, tokenizer_json)
+            save(args.out, model, config, tokenizer_json)
         history.append(record)
     return history, best
 
@@ -312,8 +317,10 @@ def main():
         writer.writerow(["id", "text", "label"])
         writer.writerows((int(i), texts[i], int(labels[i])) for i in valid)
 
-    if OUTPUT.exists():
-        shutil.rmtree(OUTPUT)
+    output = Path(args.out)
+    report_path = Path("reports") / f"training_report_{output.name}.json"
+    if output.exists():
+        shutil.rmtree(output)
     history, best = train(args, base_folder, sequences, labels, fit, valid, keep, ids, tokenizer_json, args.epochs, "validate")
     report = {"args": vars(args), "vocabulary": len(keep), "fit_rows": len(fit), "validation_rows": len(valid),
               "validation_history": history, "selected_epoch": best["epoch"], "validation_accuracy": best["accuracy"],
@@ -332,13 +339,13 @@ def main():
 
         rows = fit if args.validate_only else np.arange(len(labels))
         linear = make_linear().fit([texts[i] for i in rows], labels[rows])
-        joblib.dump(linear, OUTPUT / "blend.joblib", compress=3)
-    config = json.loads((OUTPUT / "config.json").read_text(encoding="utf-8"))
+        joblib.dump(linear, output / "blend.joblib", compress=3)
+    config = json.loads((output / "config.json").read_text(encoding="utf-8"))
     config["blend"] = {"weight": weight, "file": "blend.joblib"} if weight > 0 else None
-    (OUTPUT / "config.json").write_text(json.dumps(config, indent=1), encoding="utf-8")
-    REPORT.parent.mkdir(exist_ok=True)
-    REPORT.write_text(json.dumps(report, indent=2), encoding="utf-8")
-    print(f"saved {OUTPUT}: validation accuracy {best['accuracy']:.4f}, blend weight {weight}", flush=True)
+    (output / "config.json").write_text(json.dumps(config, indent=1), encoding="utf-8")
+    report_path.parent.mkdir(exist_ok=True)
+    report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
+    print(f"saved {output} and {report_path}: validation accuracy {best['accuracy']:.4f}, blend weight {weight}", flush=True)
 
 
 if __name__ == "__main__":

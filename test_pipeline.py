@@ -141,6 +141,21 @@ class Inference(unittest.TestCase):
             self.assertEqual(predictions, expected)
 
 
+
+class ColabNotebook(unittest.TestCase):
+    def test_embedded_scripts_match_repository(self):
+        cells = json.loads(Path("train_colab.ipynb").read_text(encoding="utf-8"))["cells"]
+        embedded = {}
+        for cell in cells:
+            source = "".join(cell["source"])
+            if source.startswith("%%writefile "):
+                name, _, body = source.partition("\n")
+                embedded[name.split()[1]] = body
+        for name in ("encoder.py", "train.py"):
+            self.assertEqual(embedded.get(name), Path(name).read_text(encoding="utf-8"),
+                             f"{name} in train_colab.ipynb is out of date: re-embed it")
+
+
 if __name__ == "__main__":
     os.environ.setdefault("HF_HUB_OFFLINE", "1")
     unittest.main()
