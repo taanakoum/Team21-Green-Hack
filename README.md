@@ -10,6 +10,38 @@ It has the same columns as `data/sample.csv`, and texts can span several lines. 
 
 The participant guide is at <https://docs.greenaihack.org>.
 
+## Current candidate: fine-tuned multilingual MiniLM
+
+| | |
+| --- | --- |
+| Script | `eval_minilm.py` (GPU if available, otherwise CPU) |
+| Model | `models/minilm/` (about 78 MB, fp16, never committed) |
+| Base weights | `sentence-transformers/paraphrase-multilingual-MiniLM-L12-v2`: general paraphrase pretraining, not a safety classifier |
+| Training | `data/train.csv` only; vocabulary pruned to 46,903 pieces; 128 tokens (head and tail); 3 epochs |
+| Validation accuracy | **89.96%** on 2,490 duplicate-grouped rows (`reports/minilm_results.json`) |
+
+The epoch was chosen on that same validation split, so the figure is slightly
+optimistic and is not a hidden-test result. For scale, NB-reweighted TF-IDF
+logistic regression scored 83.2% on a similar (not identical) split made locally.
+The final model was then refitted on all 25,000 rows, so it has no held-out score
+of its own. On a Colab T4, `uv run --locked` processed 11,500 training prompts in
+24.9 s (before bytecode precompilation was enabled); the evaluator's L4 may differ.
+`encoder.py` implements the forward pass, so inference needs only
+`torch`, `tokenizers` and `safetensors`.
+
+To retrain, open `colab_minilm.ipynb` in Google Colab with a T4 GPU and upload a
+zip of `encoder.py`, `train_minilm.py`, `data_protocol.py` and
+`train_baselines.py` named `colab_bundle.zip`. Extract the downloaded
+`minilm_result.zip` at the repository root.
+
+```bash
+uv run --locked python eval_minilm.py
+# Only with the team's confirmation for this specific submission:
+uvx greenaihack@latest submit --script eval_minilm.py --model models/minilm --name minilm-v1
+```
+
+The sections below describe the earlier CPU-only experiments.
+
 ## Validation protocol 2.1: use this for model selection
 
 **The earlier development scores are exploratory, not unbiased test estimates.**

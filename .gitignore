@@ -53,3 +53,5 @@ emissions.csv
 *.tflite
 *.pkl
 *.joblib
+
+/help
