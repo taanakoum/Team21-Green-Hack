@@ -10,7 +10,36 @@ It has the same columns as `data/sample.csv`, and texts can span several lines. 
 
 The participant guide is at <https://docs.greenaihack.org>.
 
-## Current candidate: fine-tuned multilingual MiniLM
+## Best submission: MiniLM -> multilingual-e5-large cascade
+
+| | |
+| --- | --- |
+| Script | `eval_final.py` (GPU if available, otherwise CPU) |
+| Model | `models/final/` (about 830 MB, fp16, never committed) |
+| Base weights | `paraphrase-multilingual-MiniLM-L12-v2` and `intfloat/multilingual-e5-large`: general-purpose encoders, not safety classifiers |
+| Design | MiniLM scores every prompt; e5-large (256 tokens) re-scores the 20% of prompts nearest the MiniLM threshold and replaces their score |
+| Training | `data/train.csv` only, refitted on all 25,000 rows after selection on a validation fold |
+| Hidden-test result | **86.83%** accuracy, 0.0240 g CO2e, 0.255 Wh, score **0.8475** (submission `b8d35c3c`, dataset `llm-safety/v1`) |
+
+Pipeline (`colab_optimize.ipynb`, run on a Colab T4):
+
+- `optimize.py prepare` builds the validation fold. Prompts that are near-duplicates, paraphrases or translations of each other (pretrained MiniLM cosine similarity of at least 0.85, plus surface duplicates) always share a side, because about a quarter of the prompts have such a neighbour. The vocabulary is pruned to the pieces seen in training plus frequent ones.
+- `optimize.py train --run <name>` fine-tunes `minilm`, `e5base`, `e5base_adv` (FGM adversarial steps) and `e5large` with layer-wise learning-rate decay and a moving average of the weights.
+- `optimize.py select` ranks single models, averages and cascades by estimated score (accuracy times impact), calibrated on the earlier MiniLM submission. The estimate for the chosen option was 0.858 against 0.8475 measured.
+- `optimize.py final` refits the choice on all rows and writes `models/final`; `reports/optimize_selection.json` keeps the comparison.
+- `eval_final.py` reads and tokenises the CSV while the weights load, and exits without tearing down CUDA to keep the measured time short.
+
+The Colab bundle contains `optimize.py`, `encoder.py`, `text_utils.py`, `eval_final.py`, `data_protocol.py`, `train_baselines.py` and `data/sample.csv`.
+
+```bash
+uv run --locked python eval_final.py
+# Only with the team's confirmation for this specific submission:
+uvx greenaihack@latest submit --script eval_final.py --model models/final --name cascade-minilm-e5large-v1
+```
+
+## Earlier candidate: fine-tuned multilingual MiniLM
+
+Submitted as `0616617e`: 84.03% accuracy, score 0.8295.
 
 | | |
 | --- | --- |
